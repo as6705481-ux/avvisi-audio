@@ -1,124 +1,173 @@
-<!-- Documento fiscal reutilizable: recibe `inv` -->
+<!-- Documento fiscal (formato SAR Honduras). Recibe `inv`. -->
 <style>
   .fac-doc { position:relative; background:#fff; color:#111; font-family:'Segoe UI',Arial,sans-serif;
-    font-size:13px; line-height:1.5; max-width:820px; margin:0 auto; padding:28px 32px;
-    border:1px solid #d9d9e0; border-radius:8px; }
-  .fac-doc.anulada { opacity:.92; }
-  .fac-watermark { position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-24deg);
-    font-size:84px; font-weight:900; color:rgba(192,57,43,.14); letter-spacing:8px; pointer-events:none; z-index:2; }
-  .fac-head { display:flex; justify-content:space-between; align-items:flex-start; gap:20px;
-    border-bottom:2px solid #111; padding-bottom:14px; }
-  .fac-razon { font-size:17px; font-weight:800; }
-  .fac-comercial { font-weight:600; color:#374151; }
-  .fac-emisor > div { margin-top:1px; }
-  .fac-doctype { text-align:right; min-width:200px; }
-  .fac-doctype-label { font-size:20px; font-weight:900; letter-spacing:2px; color:#e65a00; }
-  .fac-numero { font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:2px; }
-  .fac-auth { background:#f7f7fa; border:1px solid #ececf1; border-radius:6px; padding:9px 14px;
-    margin:14px 0; font-size:12.5px; display:flex; flex-wrap:wrap; gap:4px 26px; }
-  .fac-k { font-weight:700; color:#374151; }
-  .fac-cliente { margin-bottom:14px; }
-  .fac-cli-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px 26px; }
-  .fac-cli-wide { grid-column:1 / -1; }
-  table.fac-lines { width:100%; border-collapse:collapse; margin-top:6px; }
-  table.fac-lines th { background:#111; color:#fff; font-size:11.5px; font-weight:700; padding:7px 9px; text-align:left; }
-  table.fac-lines td { padding:7px 9px; border-bottom:1px solid #ececf1; font-variant-numeric:tabular-nums; }
-  table.fac-lines th.r, table.fac-lines td.r { text-align:right; }
-  table.fac-lines th.c, table.fac-lines td.c { text-align:center; }
-  .fac-foot { display:flex; justify-content:space-between; gap:24px; margin-top:16px; }
-  .fac-letras { flex:1; font-size:12.5px; }
-  .fac-totales { min-width:280px; }
-  .fac-trow { display:flex; justify-content:space-between; font-size:13px; padding:2px 0; font-variant-numeric:tabular-nums; }
-  .fac-trow.total { border-top:2px solid #111; margin-top:6px; padding-top:8px; font-size:16px; font-weight:800; }
-  .fac-leyenda { text-align:center; margin-top:20px; padding-top:12px; border-top:1px dashed #c9c9d4;
-    font-weight:700; color:#374151; font-size:12.5px; }
+    font-size:12px; line-height:1.45; max-width:840px; margin:0 auto; padding:22px 26px 18px 46px;
+    border:1px solid #cfcfd8; }
+  .fac-doc.anulada { opacity:.95; }
+  .fac-watermark { position:absolute; top:44%; left:52%; transform:translate(-50%,-50%) rotate(-24deg);
+    font-size:90px; font-weight:900; color:rgba(192,57,43,.13); letter-spacing:8px; pointer-events:none; z-index:3; }
+  .fac-margin { position:absolute; left:6px; top:0; bottom:0; width:16px;
+    writing-mode:vertical-rl; transform:rotate(180deg); font-size:8.5px; color:#555;
+    display:flex; align-items:center; justify-content:center; text-align:center; letter-spacing:.3px; }
+
+  /* Encabezado */
+  .fac-top { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; }
+  .fac-logo { height:52px; margin-bottom:6px; }
+  .fac-razon { font-size:14px; font-weight:800; text-transform:uppercase; }
+  .fac-emisor-lines { font-size:10.5px; color:#222; line-height:1.4; margin-top:2px; }
+  .fac-emisor-lines .em-strong { font-weight:700; }
+  .fac-right { text-align:right; min-width:235px; }
+  .fac-title { font-size:22px; font-weight:900; letter-spacing:1px; }
+  .fac-num { font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:1px; }
+  .fac-num .corr { color:#d62828; }
+  .fac-fecha { margin-top:16px; font-size:11px; border-bottom:1px solid #999; display:inline-block;
+    min-width:150px; text-align:left; padding-bottom:1px; }
+
+  /* Cliente */
+  .fac-cli-row { display:flex; gap:10px; margin-top:14px; }
+  .fac-cli-box { flex:1; border:1px solid #333; border-radius:3px; padding:7px 10px; font-size:12px; }
+  .fac-cli-box.rtn { flex:0 0 240px; }
+  .fac-cli-box .lbl { font-weight:800; margin-right:6px; }
+  .fac-cli-extra { font-size:10.5px; color:#333; margin-top:3px; padding-left:2px; }
+
+  /* Tabla */
+  table.fac-tab { width:100%; border-collapse:collapse; margin-top:10px; table-layout:fixed; }
+  table.fac-tab th { background:#333; color:#fff; font-size:10px; font-weight:700; text-transform:uppercase;
+    padding:7px 6px; text-align:center; letter-spacing:.4px; border:1px solid #333; line-height:1.15; }
+  table.fac-tab td { border-left:1px solid #cdd7e5; border-right:1px solid #cdd7e5; padding:5px 7px;
+    font-size:11px; vertical-align:top; background:#eef4fb; font-variant-numeric:tabular-nums; }
+  table.fac-tab tbody tr:first-child td { border-top:0; }
+  .col-cant { width:62px; text-align:center; }
+  .col-desc { text-align:left; }
+  .col-pu   { width:92px; text-align:right; }
+  .col-desc2{ width:118px; text-align:right; }
+  .col-tot  { width:98px; text-align:right; }
+  table.fac-tab td.col-cant { text-align:center; }
+  table.fac-tab td.col-pu, table.fac-tab td.col-desc2, table.fac-tab td.col-tot { text-align:right; }
+  .fac-fill td { height:26px; }
+  .fac-tab-total td { background:#dfe8f3; border:1px solid #333; font-weight:800; font-size:12px; }
+  .fac-tab-total .lbl { text-align:right; }
+
+  /* Pie: letras + totales */
+  .fac-bottom { display:flex; gap:16px; margin-top:12px; align-items:flex-start; }
+  .fac-bl { flex:1; font-size:11px; }
+  .fac-letras { border-bottom:1px solid #999; padding-bottom:2px; min-height:16px; }
+  .fac-leyenda { font-weight:800; text-transform:uppercase; margin:10px 0 6px; font-size:11.5px; }
+  table.fac-exon { width:100%; border-collapse:collapse; font-size:9.5px; }
+  table.fac-exon td { border:1px solid #999; padding:3px 6px; }
+  table.fac-exon td.k { width:70%; }
+  .fac-br { flex:0 0 268px; font-size:11px; }
+  .fac-trow { display:flex; justify-content:space-between; align-items:center; padding:2px 0; }
+  .fac-trow .t-lbl { font-weight:700; text-transform:uppercase; font-size:10px; }
+  .fac-trow .t-val { font-variant-numeric:tabular-nums; border-bottom:1px solid #bbb;
+    min-width:110px; text-align:right; padding:1px 6px 1px 0; }
+  .fac-trow.total .t-lbl { color:#d62828; font-size:12px; }
+  .fac-trow.total .t-val { color:#d62828; font-weight:800; font-size:13px; border-bottom:2px solid #d62828; }
+
+  .fac-footer { margin-top:14px; font-size:10.5px; border-top:1px solid #333; padding-top:5px; }
+  .fac-footer .o { font-weight:800; }
 </style>
+
+{% set _np = inv.numero_completo.rsplit('-', 1) %}
 <div class="fac-doc {{ 'anulada' if inv.estado == 'anulada' }}">
   {% if inv.estado == 'anulada' %}<div class="fac-watermark">ANULADA</div>{% endif %}
+  <div class="fac-margin">{{ inv.emisor.razon_social }} · RTN {{ inv.emisor.rtn }} · Autoimpresor</div>
 
-  <!-- Encabezado emisor -->
-  <div class="fac-head">
-    <div class="fac-emisor">
+  <!-- Encabezado -->
+  <div class="fac-top">
+    <div class="fac-left">
+      <img class="fac-logo" src="{{ url_for('static', filename='logo_avvisi.svg') }}" alt="Logo">
       <div class="fac-razon">{{ inv.emisor.razon_social }}</div>
-      {% if inv.emisor.nombre_comercial %}<div class="fac-comercial">{{ inv.emisor.nombre_comercial }}</div>{% endif %}
-      <div>RTN: {{ inv.emisor.rtn }}</div>
-      {% if inv.emisor.direccion %}<div>{{ inv.emisor.direccion }}</div>{% endif %}
-      <div>
-        {% if inv.emisor.telefono %}Tel: {{ inv.emisor.telefono }}{% endif %}
-        {% if inv.emisor.correo %} · {{ inv.emisor.correo }}{% endif %}
+      <div class="fac-emisor-lines">
+        <div><span class="em-strong">R.T.N.:</span> {{ inv.emisor.rtn }}</div>
+        {% if inv.emisor.direccion %}<div>{{ inv.emisor.direccion }}</div>{% endif %}
+        <div>
+          {% if inv.emisor.telefono %}Tel: {{ inv.emisor.telefono }}{% endif %}
+          {% if inv.emisor.correo %} · {{ inv.emisor.correo }}{% endif %}
+        </div>
+        <div><span class="em-strong">C.A.I.:</span> {{ inv.cai }}</div>
+        <div><span class="em-strong">Rango autorizado:</span> {{ inv.rango_autorizado }}</div>
+        <div><span class="em-strong">Fecha límite de emisión:</span> {{ inv.fecha_limite_emision }}</div>
       </div>
     </div>
-    <div class="fac-doctype">
-      <div class="fac-doctype-label">FACTURA</div>
-      <div class="fac-numero">{{ inv.numero_completo }}</div>
+    <div class="fac-right">
+      <div class="fac-title">FACTURA</div>
+      <div class="fac-num">No. {{ _np[0] }}-<span class="corr">{{ _np[1] }}</span></div>
+      <div class="fac-fecha">FECHA: {{ inv.fecha_emision }}</div>
     </div>
   </div>
 
-  <!-- Datos de autorización -->
-  <div class="fac-auth">
-    <div><span class="fac-k">CAI:</span> {{ inv.cai }}</div>
-    <div><span class="fac-k">Rango autorizado:</span> {{ inv.rango_autorizado }}</div>
-    <div><span class="fac-k">Fecha límite de emisión:</span> {{ inv.fecha_limite_emision }}</div>
+  <!-- Cliente -->
+  <div class="fac-cli-row">
+    <div class="fac-cli-box"><span class="lbl">CLIENTE:</span>{{ inv.cliente.nombre }}</div>
+    <div class="fac-cli-box rtn"><span class="lbl">R.T.N.:</span>{{ inv.cliente.rtn or '' }}</div>
   </div>
-
-  <!-- Cliente + fecha -->
-  <div class="fac-cliente">
-    <div class="fac-cli-grid">
-      <div><span class="fac-k">Cliente:</span> {{ inv.cliente.nombre }}</div>
-      <div><span class="fac-k">Fecha de emisión:</span> {{ inv.fecha_emision }}</div>
-      <div><span class="fac-k">RTN / Identidad:</span> {{ inv.cliente.rtn or '—' }}</div>
-      <div><span class="fac-k">Teléfono:</span> {{ inv.cliente.telefono or '—' }}</div>
-      <div class="fac-cli-wide"><span class="fac-k">Dirección:</span> {{ inv.cliente.direccion or '—' }}</div>
-      {% if inv.cliente.correo %}<div class="fac-cli-wide"><span class="fac-k">Correo:</span> {{ inv.cliente.correo }}</div>{% endif %}
-    </div>
+  {% if inv.cliente.direccion or inv.cliente.correo %}
+  <div class="fac-cli-extra">
+    {% if inv.cliente.direccion %}{{ inv.cliente.direccion }}{% endif %}
+    {% if inv.cliente.correo %} · {{ inv.cliente.correo }}{% endif %}
   </div>
+  {% endif %}
 
   <!-- Detalle -->
-  <table class="fac-lines">
+  <table class="fac-tab">
     <thead>
       <tr>
-        <th class="r">Cant.</th>
-        <th>Descripción</th>
-        <th class="r">P. unit.</th>
-        <th class="r">Descuento</th>
-        <th class="c">ISV</th>
-        <th class="r">Importe</th>
+        <th class="col-cant">Cantidad</th>
+        <th class="col-desc">Descripción</th>
+        <th class="col-pu">Precio unitario</th>
+        <th class="col-desc2">Descuentos y rebajas otorgadas</th>
+        <th class="col-tot">Total</th>
       </tr>
     </thead>
     <tbody>
       {% for l in inv.lineas %}
       <tr>
-        <td class="r">{{ '{:,.2f}'.format(l.cantidad|float) }}</td>
-        <td>{{ l.descripcion }}</td>
-        <td class="r">{{ '{:,.2f}'.format(l.precio|float) }}</td>
-        <td class="r">{{ '{:,.2f}'.format(l.descuento|float) }}</td>
-        <td class="c">{% if l.isv == 'exento' %}Exento{% else %}{{ l.isv }}%{% endif %}</td>
-        <td class="r">{{ '{:,.2f}'.format(l.importe|float) }}</td>
+        <td class="col-cant">{{ '{:,.2f}'.format(l.cantidad|float) }}</td>
+        <td class="col-desc">{{ l.descripcion }}</td>
+        <td class="col-pu">{{ '{:,.2f}'.format(l.precio|float) }}</td>
+        <td class="col-desc2">{{ '{:,.2f}'.format(l.descuento|float) }}</td>
+        <td class="col-tot">{{ '{:,.2f}'.format(l.importe|float) }}</td>
       </tr>
       {% endfor %}
+      {% for _ in range(fill_rows if fill_rows is defined else 0) %}
+      <tr class="fac-fill"><td class="col-cant"></td><td></td><td></td><td></td><td></td></tr>
+      {% endfor %}
+      <tr class="fac-tab-total">
+        <td colspan="4" class="lbl">TOTAL</td>
+        <td class="col-tot">{{ '{:,.2f}'.format((inv.subtotal|float) - (inv.descuento_total|float)) }}</td>
+      </tr>
     </tbody>
   </table>
 
-  <!-- Totales + letras -->
-  <div class="fac-foot">
-    <div class="fac-letras">
-      <div><span class="fac-k">Son:</span> {{ inv.total_en_letras }}</div>
-      {% if inv.notas %}<div class="mt-2"><span class="fac-k">Notas:</span> {{ inv.notas }}</div>{% endif %}
+  <!-- Pie -->
+  <div class="fac-bottom">
+    <div class="fac-bl">
+      <div><span style="font-weight:700;">VALOR EN LETRAS:</span></div>
+      <div class="fac-letras">{{ inv.total_en_letras }}</div>
+      <div class="fac-leyenda">La factura es beneficio de todos "¡Exíjala!"</div>
+      <table class="fac-exon">
+        <tr><td class="k">N° Correlativo de orden de compra exenta</td><td></td></tr>
+        <tr><td class="k">N° Correlativo de constancia de registro exonerado</td><td></td></tr>
+        <tr><td class="k">N° Identificativo del registro de la SAG</td><td></td></tr>
+      </table>
+      {% if inv.notas %}<div style="margin-top:8px;font-size:10.5px;"><strong>Notas:</strong> {{ inv.notas }}</div>{% endif %}
       {% if inv.estado == 'anulada' and inv.motivo_anulacion %}
-        <div class="mt-2 text-danger"><span class="fac-k">Motivo de anulación:</span> {{ inv.motivo_anulacion }}</div>
+      <div style="margin-top:6px;font-size:10.5px;color:#d62828;"><strong>Motivo de anulación:</strong> {{ inv.motivo_anulacion }}</div>
       {% endif %}
     </div>
-    <div class="fac-totales">
-      <div class="fac-trow"><span>Subtotal</span><span>L {{ '{:,.2f}'.format(inv.subtotal|float) }}</span></div>
-      <div class="fac-trow"><span>Descuentos</span><span>L {{ '{:,.2f}'.format(inv.descuento_total|float) }}</span></div>
-      <div class="fac-trow"><span>Importe exento</span><span>L {{ '{:,.2f}'.format(inv.importe_exento|float) }}</span></div>
-      <div class="fac-trow"><span>Importe gravado 15%</span><span>L {{ '{:,.2f}'.format(inv.importe_gravado_15|float) }}</span></div>
-      <div class="fac-trow"><span>ISV 15%</span><span>L {{ '{:,.2f}'.format(inv.isv_15|float) }}</span></div>
-      <div class="fac-trow"><span>Importe gravado 18%</span><span>L {{ '{:,.2f}'.format(inv.importe_gravado_18|float) }}</span></div>
-      <div class="fac-trow"><span>ISV 18%</span><span>L {{ '{:,.2f}'.format(inv.isv_18|float) }}</span></div>
-      <div class="fac-trow total"><span>TOTAL</span><span>L {{ '{:,.2f}'.format(inv.total|float) }}</span></div>
+    <div class="fac-br">
+      <div class="fac-trow"><span class="t-lbl">Importe exonerado</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.importe_exonerado|default(0)|float) }}</span></div>
+      <div class="fac-trow"><span class="t-lbl">Importe exento</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.importe_exento|float) }}</span></div>
+      <div class="fac-trow"><span class="t-lbl">Importe gravado 15%</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.importe_gravado_15|float) }}</span></div>
+      <div class="fac-trow"><span class="t-lbl">Importe gravado 18%</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.importe_gravado_18|float) }}</span></div>
+      <div class="fac-trow"><span class="t-lbl">I.S.V. 15%</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.isv_15|float) }}</span></div>
+      <div class="fac-trow"><span class="t-lbl">I.S.V. 18%</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.isv_18|float) }}</span></div>
+      <div class="fac-trow total"><span class="t-lbl">Total a pagar</span><span class="t-val">L. {{ '{:,.2f}'.format(inv.total|float) }}</span></div>
     </div>
   </div>
 
-  <div class="fac-leyenda">{{ inv.emisor.leyenda or 'La factura es beneficio de todos, ¡exíjala!' }}</div>
+  <div class="fac-footer">
+    <span class="o">ORIGINAL:</span> CLIENTE &nbsp;&nbsp;·&nbsp;&nbsp; <span class="o">COPIA:</span> OBLIGADO TRIBUTARIO EMISOR
+  </div>
 </div>
