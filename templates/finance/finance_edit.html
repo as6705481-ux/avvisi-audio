@@ -1,0 +1,71 @@
+<!-- templates/finance/finance_edit.html -->
+{% extends "layout.html" %}
+{% block title %}Editar movimiento{% endblock %}
+{% block content %}
+
+<div class="container mt-4" style="max-width:760px;">
+  <form method="POST" action="{{ url_for('finance.finance_edit_post', movement_id=movement.id) }}" class="fin-form">
+    <h5 class="fw-bold text-dark mb-4">
+      <i class="bi bi-pencil-square me-2" style="color:#e65a00;"></i>Editar movimiento
+    </h5>
+
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <label class="fin-lbl">Fecha</label>
+        <input name="occurred_on" type="date" class="form-control" value="{{ movement.occurred_on }}" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="fin-lbl">Tipo</label>
+        <select name="direction" class="form-select" required>
+          <option value="expense" {{ 'selected' if movement.direction == 'expense' }}>Egreso</option>
+          <option value="income" {{ 'selected' if movement.direction == 'income' }}>Ingreso</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="fin-lbl">Categoría</label>
+        <input name="category" class="form-control" list="fin-categories" value="{{ movement.category }}" required>
+        <datalist id="fin-categories">
+          {% for c in income_categories %}<option value="{{ c }}"></option>{% endfor %}
+          {% for c in expense_categories %}<option value="{{ c }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="fin-lbl">Monto (L)</label>
+        <input name="amount" type="number" step="0.01" min="0" class="form-control" value="{{ '%.2f'|format(movement.amount or 0) }}" required>
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="fin-lbl">Método</label>
+        <input name="method" class="form-control" list="fin-methods" value="{{ movement.method or '' }}">
+        <datalist id="fin-methods">
+          {% for m in payment_methods %}<option value="{{ m }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="fin-lbl">Evento asociado</label>
+        <select name="event_id" class="form-select">
+          <option value="">— Ninguno —</option>
+          {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if e.id == movement.event_id }}>{{ e.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="fin-lbl">Descripción (opcional)</label>
+        <input name="description" class="form-control" value="{{ movement.description or '' }}" placeholder="Detalle del movimiento…">
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <a href="{{ url_for('finance.finance_list') }}" class="btn btn-secondary">Cancelar</a>
+      <button class="btn btn-success" type="submit"><i class="fas fa-check"></i> Guardar cambios</button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .fin-form {
+    background: #fff; border: 1px solid #ececf1; border-radius: 16px;
+    padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .fin-lbl { font-size: 12px; font-weight: 700; color: #4b5563; margin-bottom: 4px; display: block; }
+</style>
+
+{% endblock %}

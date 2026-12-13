@@ -395,6 +395,14 @@
             </li>
             {% endif %}
 
+            {% if user.role in ('admin', 'finance', 'developer') %}
+            <li>
+                <a href="{{ url_for('finance.finance_list') }}">
+                    <i class="bi bi-wallet2"></i><span>Finanzas</span>
+                </a>
+            </li>
+            {% endif %}
+
             {% if user.role in ('admin', 'developer') %}
             <li>
                 <a href="{{ url_for('users.users_list') }}">

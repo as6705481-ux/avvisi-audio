@@ -41,3 +41,8 @@ PAYROLL_KIND_ES: dict[str, str] = {
     "event": "Evento",
     "bonus": "Bono",
 }
+
+FINANCE_DIRECTION_ES: dict[str, str] = {
+    "income":  "Ingreso",
+    "expense": "Egreso",
+}

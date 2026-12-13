@@ -1,0 +1,196 @@
+<!-- templates/finance/finance_list.html -->
+{% extends "layout.html" %}
+{% from "components/av_table.html" import av_table %}
+{% block title %}Finanzas{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+
+  <!-- Encabezado -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0 fw-bold text-dark">
+      <i class="bi bi-wallet2 me-2" style="color:#e65a00;"></i>Finanzas — Movimientos
+    </h5>
+    <button class="btn btn-success" type="button" id="btnToggleForm">
+      <i class="fas fa-plus"></i> Nuevo movimiento
+    </button>
+  </div>
+
+  <!-- Resumen -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-sm-4">
+      <div class="fin-card">
+        <div class="fin-card-label"><i class="bi bi-arrow-down-circle"></i> Ingresos</div>
+        <div class="fin-card-value" style="color:#1a7f37;">L {{ '{:,.2f}'.format(total_income or 0) }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4">
+      <div class="fin-card">
+        <div class="fin-card-label"><i class="bi bi-arrow-up-circle"></i> Egresos</div>
+        <div class="fin-card-value" style="color:#c0392b;">L {{ '{:,.2f}'.format(total_expense or 0) }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-sm-4">
+      <div class="fin-card">
+        <div class="fin-card-label"><i class="bi bi-scale"></i> Balance</div>
+        <div class="fin-card-value" style="color:{{ '#1a7f37' if (balance or 0) >= 0 else '#c0392b' }};">
+          L {{ '{:,.2f}'.format(balance or 0) }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario de nuevo movimiento (oculto por defecto) -->
+  <form method="POST" action="{{ url_for('finance.finance_create') }}" class="fin-form mb-4" id="finForm" hidden>
+    <div class="row g-3">
+      <div class="col-6 col-md-2">
+        <label class="fin-lbl">Fecha</label>
+        <input name="occurred_on" type="date" class="form-control" value="{{ today }}" required>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="fin-lbl">Tipo</label>
+        <select name="direction" class="form-select" required>
+          <option value="expense">Egreso</option>
+          <option value="income">Ingreso</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="fin-lbl">Categoría</label>
+        <input name="category" class="form-control" list="fin-categories" placeholder="Ej. Transporte" required>
+        <datalist id="fin-categories">
+          {% for c in income_categories %}<option value="{{ c }}"></option>{% endfor %}
+          {% for c in expense_categories %}<option value="{{ c }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="fin-lbl">Monto (L)</label>
+        <input name="amount" type="number" step="0.01" min="0" class="form-control" placeholder="0.00" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="fin-lbl">Método</label>
+        <input name="method" class="form-control" list="fin-methods" placeholder="Efectivo, transferencia…">
+        <datalist id="fin-methods">
+          {% for m in payment_methods %}<option value="{{ m }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-12 col-md-7">
+        <label class="fin-lbl">Descripción (opcional)</label>
+        <input name="description" class="form-control" placeholder="Detalle del movimiento…">
+      </div>
+      <div class="col-12 col-md-5">
+        <label class="fin-lbl">Evento asociado (opcional)</label>
+        <select name="event_id" class="form-select">
+          <option value="">— Ninguno —</option>
+          {% for e in events %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <button class="btn btn-secondary" type="button" id="btnCancelForm">Cancelar</button>
+      <button class="btn btn-success" type="submit"><i class="fas fa-check"></i> Guardar movimiento</button>
+    </div>
+  </form>
+
+  <!-- Filtro por tipo -->
+  <div class="fin-filter mb-3" role="tablist">
+    <a class="fin-filter-tab {{ 'active' if not direction }}" href="{{ url_for('finance.finance_list') }}">Todos</a>
+    <a class="fin-filter-tab {{ 'active' if direction == 'income' }}" href="{{ url_for('finance.finance_list', direction='income') }}">Ingresos</a>
+    <a class="fin-filter-tab {{ 'active' if direction == 'expense' }}" href="{{ url_for('finance.finance_list', direction='expense') }}">Egresos</a>
+  </div>
+
+  <!-- Tabla -->
+  {% call av_table('finance_table', 'Movimientos', 'ingresos y egresos', 'Buscar por categoría, descripción…', true) %}
+    <thead>
+      <tr>
+        <th data-type="text">Fecha <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Tipo <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Categoría <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text" class="av-col-opt">Descripción <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text" class="av-col-opt">Evento <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text" class="av-col-opt">Método <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Monto <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-nosort="1" style="text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in movements %}
+      <tr data-role="{{ m.direction }}">
+        <td data-sort="{{ m.occurred_on }}">{{ m.occurred_on }}</td>
+        <td>
+          {% if m.direction == 'income' %}
+            <span class="av-badge on">Ingreso</span>
+          {% else %}
+            <span class="av-badge off">Egreso</span>
+          {% endif %}
+        </td>
+        <td class="fw-semibold">{{ m.category }}</td>
+        <td class="av-col-opt">{{ m.description or '—' }}</td>
+        <td class="av-col-opt">{{ m.event_name or '—' }}</td>
+        <td class="av-col-opt">{{ m.method or '—' }}</td>
+        <td data-sort="{{ '%.6f'|format(m.amount or 0) }}"
+            style="font-weight:700; color:{{ '#1a7f37' if m.direction == 'income' else '#c0392b' }};">
+          {{ '+' if m.direction == 'income' else '−' }} L {{ '{:,.2f}'.format(m.amount or 0) }}
+        </td>
+        <td class="av-actions" style="text-align:center;">
+          <div class="btn-group">
+            <a class="btn btn-sm btn-outline-primary" style="border-radius:10px 0 0 10px;"
+               href="{{ url_for('finance.finance_edit_get', movement_id=m.id) }}">
+              <i class="fas fa-pen"></i>
+            </a>
+            <form action="{{ url_for('finance.finance_delete', movement_id=m.id) }}" method="POST" class="d-inline">
+              <button class="btn btn-sm btn-outline-danger" type="submit"
+                data-av-confirm
+                data-av-title="¿Eliminar movimiento?"
+                data-av-message="Se eliminará este movimiento. Esta acción no se puede deshacer."
+                style="border-radius:0 10px 10px 0;"><i class="fas fa-trash-alt"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-4">No hay movimientos registrados todavía.</td></tr>
+      {% endfor %}
+    </tbody>
+  {% endcall %}
+</div>
+
+<style>
+  .fin-card {
+    background: #fff; border: 1px solid #ececf1; border-radius: 16px;
+    padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.04); height: 100%;
+  }
+  .fin-card-label { font-size: 13px; color: #6b7280; font-weight: 600; margin-bottom: 6px; }
+  .fin-card-value { font-size: 22px; font-weight: 800; }
+  .fin-form {
+    background: #fff; border: 1px solid #ececf1; border-radius: 16px;
+    padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .fin-lbl { font-size: 12px; font-weight: 700; color: #4b5563; margin-bottom: 4px; display: block; }
+  .fin-filter {
+    display: inline-flex; gap: 4px; background: #f1f1f4;
+    padding: 4px; border-radius: 12px;
+  }
+  .fin-filter-tab {
+    text-decoration: none; padding: 7px 16px; border-radius: 9px;
+    font-size: 13px; font-weight: 600; color: #4b5563; transition: all .15s;
+  }
+  .fin-filter-tab:hover { color: #111; }
+  .fin-filter-tab.active { background: #fff; color: #e65a00; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+</style>
+
+<script>
+  (function () {
+    const form   = document.getElementById('finForm');
+    const btnOpen = document.getElementById('btnToggleForm');
+    const btnCancel = document.getElementById('btnCancelForm');
+    if (!form || !btnOpen) return;
+    btnOpen.addEventListener('click', function () {
+      form.hidden = !form.hidden;
+      if (!form.hidden) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    if (btnCancel) btnCancel.addEventListener('click', function () { form.hidden = true; });
+  })();
+</script>
+
+{% endblock %}
