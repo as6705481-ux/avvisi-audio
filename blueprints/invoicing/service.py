@@ -215,12 +215,23 @@ def list_clients_for_select() -> list[dict]:
     return [{"id": r["id"], "name": r.get("name") or "—", "tax_id": r.get("tax_id") or ""} for r in rows]
 
 
+def _default_isv_from_rate(tax_rate: Any) -> str:
+    """Traduce la tasa de la cotización al tipo de ISV por línea."""
+    rate = _to_float(tax_rate)
+    if rate >= 17.5:
+        return "18"
+    if rate <= 0.0001:
+        return "exento"
+    return "15"
+
+
 def prefill_from_quote(quotation_id: str) -> dict:
-    """Devuelve cliente + líneas a partir de una cotización, para precargar el formulario."""
+    """Devuelve cliente + líneas a partir de una cotización, para precargar el formulario.
+    Soporta cotizaciones por línea y por paquete (precio plano)."""
     sb = get_service_client()
     q = (
         sb.table("quotations")
-        .select("id, quote_number, client_id, tax_rate")
+        .select("id, quote_number, client_id, tax_rate, pricing_mode, flat_total, flat_concept")
         .eq("id", quotation_id)
         .single()
         .execute()
@@ -229,34 +240,51 @@ def prefill_from_quote(quotation_id: str) -> dict:
     if not q:
         raise ValueError("Cotización no encontrada.")
 
-    items = (
-        sb.table("quotation_items")
-        .select("custom_name, description, quantity, unit_price, discount_pct, line_subtotal, sort_order")
-        .eq("quotation_id", quotation_id)
-        .order("sort_order")
-        .execute()
-        .data
-        or []
-    )
-
+    default_isv = _default_isv_from_rate(q.get("tax_rate"))
     lineas = []
-    for it in items:
-        qty = _to_float(it.get("quantity"), 1)
-        price = _to_float(it.get("unit_price"))
-        disc_pct = _to_float(it.get("discount_pct"))
-        desc_monto = _r2(qty * price * disc_pct / 100.0) if disc_pct else 0.0
-        nombre = (it.get("custom_name") or it.get("description") or "").strip()
-        if not nombre and not price:
-            continue
+
+    if (q.get("pricing_mode") or "").strip().lower() == "flat":
+        # Cotización por paquete: una sola línea con el concepto y el monto plano.
+        concepto = (q.get("flat_concept") or "").replace("\r\n", "\n").strip()
+        concepto = " / ".join(
+            p.strip() for p in concepto.split("\n") if p.strip()
+        ) or "Paquete de servicios"
         lineas.append(
             {
-                "cantidad": qty,
-                "descripcion": nombre or "—",
-                "precio": price,
-                "descuento": desc_monto,
-                "isv": "15",
+                "cantidad": 1,
+                "descripcion": concepto,
+                "precio": _to_float(q.get("flat_total")),
+                "descuento": 0.0,
+                "isv": default_isv,
             }
         )
+    else:
+        items = (
+            sb.table("quotation_items")
+            .select("custom_name, description, quantity, unit_price, discount_pct, line_subtotal, sort_order")
+            .eq("quotation_id", quotation_id)
+            .order("sort_order")
+            .execute()
+            .data
+            or []
+        )
+        for it in items:
+            qty = _to_float(it.get("quantity"), 1)
+            price = _to_float(it.get("unit_price"))
+            disc_pct = _to_float(it.get("discount_pct"))
+            desc_monto = _r2(qty * price * disc_pct / 100.0) if disc_pct else 0.0
+            nombre = (it.get("custom_name") or it.get("description") or "").strip()
+            if not nombre and not price:
+                continue
+            lineas.append(
+                {
+                    "cantidad": qty,
+                    "descripcion": nombre or "—",
+                    "precio": price,
+                    "descuento": desc_monto,
+                    "isv": default_isv,
+                }
+            )
 
     return {
         "client_id": q.get("client_id"),
