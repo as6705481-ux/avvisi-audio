@@ -1,0 +1,405 @@
+# blueprints/invoicing/service.py
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+from typing import Any
+
+from extensions.supabase import get_service_client
+from utils.num_letras import numero_a_letras
+
+ISV_15 = 0.15
+ISV_18 = 0.18
+VALID_ISV = {"exento", "15", "18"}
+
+
+# ==========================
+# Helpers
+# ==========================
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _to_float(x: Any, default: float = 0.0) -> float:
+    try:
+        return float(str(x).replace(",", "").strip())
+    except Exception:
+        return default
+
+
+def _clean(x: Any) -> str | None:
+    s = (str(x).strip() if x is not None else "")
+    return s or None
+
+
+def _r2(x: float) -> float:
+    return round(float(x or 0), 2)
+
+
+# ==========================
+# Emisor
+# ==========================
+def get_emisor() -> dict:
+    sb = get_service_client()
+    rows = sb.table("fiscal_emisor").select("*").limit(1).execute().data or []
+    return rows[0] if rows else {}
+
+
+def update_emisor(form) -> bool:
+    sb = get_service_client()
+    emisor = get_emisor()
+    payload = {
+        "rtn": (form.get("rtn") or "").strip(),
+        "razon_social": (form.get("razon_social") or "").strip(),
+        "nombre_comercial": _clean(form.get("nombre_comercial")),
+        "direccion": _clean(form.get("direccion")),
+        "telefono": _clean(form.get("telefono")),
+        "correo": _clean(form.get("correo")),
+        "leyenda": _clean(form.get("leyenda")) or "La factura es beneficio de todos, ¡exíjala!",
+        "updated_at": _now_iso(),
+    }
+    if not payload["rtn"] or not payload["razon_social"]:
+        raise ValueError("RTN y razón social son obligatorios.")
+    if emisor.get("id"):
+        sb.table("fiscal_emisor").update(payload).eq("id", emisor["id"]).execute()
+    else:
+        sb.table("fiscal_emisor").insert(payload).execute()
+    return True
+
+
+# ==========================
+# CAI
+# ==========================
+def list_cais() -> list[dict]:
+    sb = get_service_client()
+    rows = (
+        sb.table("fiscal_cai")
+        .select("*")
+        .order("created_at", desc=True)
+        .execute()
+        .data
+        or []
+    )
+    for c in rows:
+        c["emitidas"] = max(0, (c.get("siguiente") or c["rango_desde"]) - c["rango_desde"])
+        c["disponibles"] = max(0, c["rango_hasta"] - (c.get("siguiente") or c["rango_desde"]) + 1)
+        c["total_rango"] = c["rango_hasta"] - c["rango_desde"] + 1
+        c["vencido"] = str(c.get("fecha_limite") or "")[:10] < date.today().isoformat()
+    return rows
+
+
+def get_active_cai() -> dict | None:
+    """CAI activo, vigente y con correlativos disponibles (el más reciente)."""
+    sb = get_service_client()
+    rows = (
+        sb.table("fiscal_cai")
+        .select("*")
+        .eq("activo", True)
+        .order("created_at", desc=True)
+        .execute()
+        .data
+        or []
+    )
+    today = date.today().isoformat()
+    for c in rows:
+        vigente = str(c.get("fecha_limite") or "")[:10] >= today
+        disponible = (c.get("siguiente") or c["rango_desde"]) <= c["rango_hasta"]
+        if vigente and disponible:
+            c["disponibles"] = c["rango_hasta"] - c["siguiente"] + 1
+            return c
+    return None
+
+
+# ==========================
+# Facturas
+# ==========================
+def list_invoices(estado: str | None = None) -> dict:
+    sb = get_service_client()
+    q = (
+        sb.table("fiscal_invoices")
+        .select("id, numero_completo, fecha_emision, cliente, total, estado, created_at")
+        .order("correlativo", desc=True)
+        .limit(1000)
+    )
+    if estado in ("emitida", "anulada"):
+        q = q.eq("estado", estado)
+    rows = q.execute().data or []
+
+    total_facturado = 0.0
+    for r in rows:
+        r["total"] = _to_float(r.get("total"))
+        r["cliente_nombre"] = (r.get("cliente") or {}).get("nombre") or "—"
+        if r.get("estado") == "emitida":
+            total_facturado += r["total"]
+    return {
+        "invoices": rows,
+        "total_facturado": _r2(total_facturado),
+        "count": len(rows),
+    }
+
+
+def get_invoice(invoice_id: str) -> dict:
+    sb = get_service_client()
+    row = (
+        sb.table("fiscal_invoices")
+        .select("*")
+        .eq("id", invoice_id)
+        .single()
+        .execute()
+        .data
+    )
+    if not row:
+        raise ValueError("Factura no encontrada.")
+    return row
+
+
+def anular_invoice(invoice_id: str, motivo: str) -> bool:
+    sb = get_service_client()
+    inv = get_invoice(invoice_id)
+    if inv.get("estado") == "anulada":
+        raise ValueError("La factura ya está anulada.")
+    sb.table("fiscal_invoices").update(
+        {
+            "estado": "anulada",
+            "motivo_anulacion": _clean(motivo),
+            "anulada_at": _now_iso(),
+        }
+    ).eq("id", invoice_id).execute()
+    return True
+
+
+# ==========================
+# Prefill desde cliente / cotización
+# ==========================
+def _client_snapshot(client_id: str | None) -> dict:
+    if not client_id:
+        return {}
+    sb = get_service_client()
+    c = (
+        sb.table("clients")
+        .select("id, name, tax_id, email, phone, billing_address")
+        .eq("id", client_id)
+        .single()
+        .execute()
+        .data
+    )
+    if not c:
+        return {}
+    addr = c.get("billing_address") or {}
+    if isinstance(addr, dict):
+        direccion = ", ".join(
+            str(addr[k]) for k in ("line1", "line2", "city", "state", "country")
+            if addr.get(k)
+        )
+    else:
+        direccion = str(addr or "")
+    return {
+        "nombre": c.get("name") or "",
+        "rtn": c.get("tax_id") or "",
+        "correo": c.get("email") or "",
+        "telefono": c.get("phone") or "",
+        "direccion": direccion,
+    }
+
+
+def list_clients_for_select() -> list[dict]:
+    sb = get_service_client()
+    rows = (
+        sb.table("clients")
+        .select("id, name, tax_id")
+        .order("name")
+        .limit(2000)
+        .execute()
+        .data
+        or []
+    )
+    return [{"id": r["id"], "name": r.get("name") or "—", "tax_id": r.get("tax_id") or ""} for r in rows]
+
+
+def prefill_from_quote(quotation_id: str) -> dict:
+    """Devuelve cliente + líneas a partir de una cotización, para precargar el formulario."""
+    sb = get_service_client()
+    q = (
+        sb.table("quotations")
+        .select("id, quote_number, client_id, tax_rate")
+        .eq("id", quotation_id)
+        .single()
+        .execute()
+        .data
+    )
+    if not q:
+        raise ValueError("Cotización no encontrada.")
+
+    items = (
+        sb.table("quotation_items")
+        .select("custom_name, description, quantity, unit_price, discount_pct, line_subtotal, sort_order")
+        .eq("quotation_id", quotation_id)
+        .order("sort_order")
+        .execute()
+        .data
+        or []
+    )
+
+    lineas = []
+    for it in items:
+        qty = _to_float(it.get("quantity"), 1)
+        price = _to_float(it.get("unit_price"))
+        disc_pct = _to_float(it.get("discount_pct"))
+        desc_monto = _r2(qty * price * disc_pct / 100.0) if disc_pct else 0.0
+        nombre = (it.get("custom_name") or it.get("description") or "").strip()
+        if not nombre and not price:
+            continue
+        lineas.append(
+            {
+                "cantidad": qty,
+                "descripcion": nombre or "—",
+                "precio": price,
+                "descuento": desc_monto,
+                "isv": "15",
+            }
+        )
+
+    return {
+        "client_id": q.get("client_id"),
+        "cliente": _client_snapshot(q.get("client_id")),
+        "quote_number": q.get("quote_number"),
+        "lineas": lineas,
+    }
+
+
+# ==========================
+# Cálculo + emisión
+# ==========================
+def _parse_lines(form) -> list[dict]:
+    cantidades = form.getlist("line_cantidad")
+    descripciones = form.getlist("line_descripcion")
+    precios = form.getlist("line_precio")
+    descuentos = form.getlist("line_descuento")
+    isvs = form.getlist("line_isv")
+
+    lineas = []
+    for i in range(len(descripciones)):
+        desc = (descripciones[i] or "").strip()
+        qty = _to_float(cantidades[i] if i < len(cantidades) else 0)
+        price = _to_float(precios[i] if i < len(precios) else 0)
+        descu = _to_float(descuentos[i] if i < len(descuentos) else 0)
+        isv = (isvs[i] if i < len(isvs) else "15").strip()
+        if isv not in VALID_ISV:
+            isv = "15"
+        if not desc and qty * price == 0:
+            continue
+        if not desc:
+            raise ValueError("Cada línea con monto necesita una descripción.")
+        if qty <= 0:
+            raise ValueError(f"La cantidad de «{desc}» debe ser mayor que cero.")
+        bruto = _r2(qty * price)
+        if descu < 0 or descu > bruto:
+            raise ValueError(f"El descuento de «{desc}» no puede superar el importe de la línea.")
+        importe = _r2(bruto - descu)
+        lineas.append(
+            {
+                "cantidad": qty,
+                "descripcion": desc,
+                "precio": price,
+                "bruto": bruto,
+                "descuento": _r2(descu),
+                "isv": isv,
+                "importe": importe,
+            }
+        )
+    if not lineas:
+        raise ValueError("La factura debe tener al menos una línea.")
+    return lineas
+
+
+def _totales(lineas: list[dict]) -> dict:
+    subtotal = descuento_total = exento = grav15 = grav18 = 0.0
+    for l in lineas:
+        subtotal += l["bruto"]
+        descuento_total += l["descuento"]
+        if l["isv"] == "exento":
+            exento += l["importe"]
+        elif l["isv"] == "18":
+            grav18 += l["importe"]
+        else:
+            grav15 += l["importe"]
+    isv15 = _r2(grav15 * ISV_15)
+    isv18 = _r2(grav18 * ISV_18)
+    total = _r2(exento + grav15 + grav18 + isv15 + isv18)
+    return {
+        "subtotal": _r2(subtotal),
+        "descuento_total": _r2(descuento_total),
+        "importe_exento": _r2(exento),
+        "importe_gravado_15": _r2(grav15),
+        "importe_gravado_18": _r2(grav18),
+        "isv_15": isv15,
+        "isv_18": isv18,
+        "total": total,
+    }
+
+
+def _cliente_from_form(form) -> dict:
+    client_id = _clean(form.get("client_id"))
+    base = _client_snapshot(client_id) if client_id else {}
+    # Permitir sobrescribir/completar manualmente
+    for key, field in (
+        ("nombre", "cliente_nombre"),
+        ("rtn", "cliente_rtn"),
+        ("direccion", "cliente_direccion"),
+        ("correo", "cliente_correo"),
+        ("telefono", "cliente_telefono"),
+    ):
+        val = _clean(form.get(field))
+        if val is not None:
+            base[key] = val
+        base.setdefault(key, "")
+    if not base.get("nombre"):
+        raise ValueError("El nombre del cliente es obligatorio.")
+    return base
+
+
+def create_invoice(form, created_by: str | None = None) -> dict:
+    """Valida, calcula y emite la factura de forma atómica. Devuelve {id, numero_completo}."""
+    sb = get_service_client()
+
+    cai = get_active_cai()
+    if not cai:
+        raise ValueError(
+            "No hay un CAI activo, vigente y con correlativos disponibles. "
+            "Revisa la configuración de facturación."
+        )
+
+    lineas = _parse_lines(form)
+    tot = _totales(lineas)
+    cliente = _cliente_from_form(form)
+    emisor = get_emisor()
+    if not emisor:
+        raise ValueError("Faltan los datos del emisor. Configúralos antes de facturar.")
+
+    data = {
+        "fecha_emision": _clean(form.get("fecha_emision")) or date.today().isoformat(),
+        "emisor": {
+            "rtn": emisor.get("rtn"),
+            "razon_social": emisor.get("razon_social"),
+            "nombre_comercial": emisor.get("nombre_comercial"),
+            "direccion": emisor.get("direccion"),
+            "telefono": emisor.get("telefono"),
+            "correo": emisor.get("correo"),
+            "leyenda": emisor.get("leyenda"),
+        },
+        "cliente": cliente,
+        "client_id": _clean(form.get("client_id")),
+        "quotation_id": _clean(form.get("quotation_id")),
+        "lineas": lineas,
+        "total_en_letras": numero_a_letras(tot["total"]),
+        "notas": _clean(form.get("notas")),
+        "created_by": created_by,
+        **tot,
+    }
+
+    res = sb.rpc("emit_fiscal_invoice", {"p_cai_id": cai["id"], "p_data": data}).execute()
+    out = res.data
+    if isinstance(out, list):
+        out = out[0] if out else {}
+    if not out or not out.get("id"):
+        raise ValueError("No se pudo emitir la factura.")
+    return out

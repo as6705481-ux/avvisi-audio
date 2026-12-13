@@ -1,0 +1,122 @@
+<!-- templates/invoicing/invoices_list.html -->
+{% extends "layout.html" %}
+{% from "components/av_table.html" import av_table %}
+{% block title %}Facturación{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0 fw-bold text-dark">
+      <i class="bi bi-receipt me-2" style="color:#e65a00;"></i>Facturación
+    </h5>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('invoicing.config_get') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-cog"></i> Configuración
+      </a>
+      <a href="{{ url_for('invoicing.invoice_new_get') }}" class="btn btn-success {{ 'disabled' if not active_cai }}">
+        <i class="fas fa-plus"></i> Nueva factura
+      </a>
+    </div>
+  </div>
+
+  <!-- Estado del CAI -->
+  {% if active_cai %}
+  <div class="inv-cai-banner ok">
+    <i class="bi bi-patch-check-fill"></i>
+    CAI activo <strong>{{ active_cai.cai }}</strong> ·
+    quedan <strong>{{ active_cai.disponibles }}</strong> de {{ active_cai.rango_hasta - active_cai.rango_desde + 1 }} ·
+    vence {{ active_cai.fecha_limite }} ·
+    próxima: {{ active_cai.establecimiento }}-{{ active_cai.punto_emision }}-{{ active_cai.tipo_documento }}-{{ '%08d'|format(active_cai.siguiente) }}
+  </div>
+  {% else %}
+  <div class="inv-cai-banner warn">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    No hay un CAI activo, vigente y con correlativos disponibles.
+    <a href="{{ url_for('invoicing.config_get') }}">Revisar configuración</a>.
+  </div>
+  {% endif %}
+
+  <!-- Resumen -->
+  <div class="row g-3 my-1 mb-3">
+    <div class="col-6 col-sm-4">
+      <div class="inv-card">
+        <div class="inv-card-label">Facturas emitidas</div>
+        <div class="inv-card-value">{{ count }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-sm-4">
+      <div class="inv-card">
+        <div class="inv-card-label">Total facturado (vigentes)</div>
+        <div class="inv-card-value" style="color:#1a7f37;">L {{ '{:,.2f}'.format(total_facturado or 0) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtro -->
+  <div class="fin-filter mb-3" role="tablist">
+    <a class="fin-filter-tab {{ 'active' if not estado }}" href="{{ url_for('invoicing.invoices_list') }}">Todas</a>
+    <a class="fin-filter-tab {{ 'active' if estado == 'emitida' }}" href="{{ url_for('invoicing.invoices_list', estado='emitida') }}">Emitidas</a>
+    <a class="fin-filter-tab {{ 'active' if estado == 'anulada' }}" href="{{ url_for('invoicing.invoices_list', estado='anulada') }}">Anuladas</a>
+  </div>
+
+  {% call av_table('invoices_table', 'Facturas', 'documentos fiscales emitidos', 'Buscar por número, cliente…', true) %}
+    <thead>
+      <tr>
+        <th data-type="text">Número <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Fecha <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Cliente <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Total <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Estado <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-nosort="1" style="text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in invoices %}
+      <tr data-role="{{ f.estado }}">
+        <td class="fw-semibold" style="font-variant-numeric:tabular-nums;">{{ f.numero_completo }}</td>
+        <td data-sort="{{ f.fecha_emision }}">{{ f.fecha_emision }}</td>
+        <td>{{ f.cliente_nombre }}</td>
+        <td data-sort="{{ '%.6f'|format(f.total or 0) }}">L {{ '{:,.2f}'.format(f.total or 0) }}</td>
+        <td>
+          {% if f.estado == 'emitida' %}
+            <span class="av-badge on">Emitida</span>
+          {% else %}
+            <span class="av-badge off">Anulada</span>
+          {% endif %}
+        </td>
+        <td class="av-actions" style="text-align:center;">
+          <div class="btn-group">
+            <a class="btn btn-sm btn-outline-primary" style="border-radius:10px 0 0 10px;"
+               href="{{ url_for('invoicing.invoice_detail', invoice_id=f.id) }}" title="Ver">
+              <i class="fas fa-eye"></i>
+            </a>
+            <a class="btn btn-sm btn-outline-secondary" style="border-radius:0 10px 10px 0;"
+               href="{{ url_for('invoicing.invoice_print', invoice_id=f.id) }}" target="_blank" title="Imprimir">
+              <i class="fas fa-print"></i>
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No hay facturas todavía.</td></tr>
+      {% endfor %}
+    </tbody>
+  {% endcall %}
+</div>
+
+<style>
+  .inv-card { background:#fff; border:1px solid #ececf1; border-radius:16px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,.04); height:100%; }
+  .inv-card-label { font-size:13px; color:#6b7280; font-weight:600; margin-bottom:6px; }
+  .inv-card-value { font-size:22px; font-weight:800; }
+  .inv-cai-banner { border-radius:12px; padding:10px 16px; font-size:13.5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .inv-cai-banner.ok { background:#e9f7ef; color:#1a7f37; border:1px solid #bfe6cd; }
+  .inv-cai-banner.warn { background:#fdecea; color:#9a3412; border:1px solid #f7c9a3; }
+  .inv-cai-banner a { color:inherit; font-weight:700; }
+  .fin-filter { display:inline-flex; gap:4px; background:#f1f1f4; padding:4px; border-radius:12px; }
+  .fin-filter-tab { text-decoration:none; padding:7px 16px; border-radius:9px; font-size:13px; font-weight:600; color:#4b5563; transition:all .15s; }
+  .fin-filter-tab:hover { color:#111; }
+  .fin-filter-tab.active { background:#fff; color:#e65a00; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+</style>
+
+{% endblock %}

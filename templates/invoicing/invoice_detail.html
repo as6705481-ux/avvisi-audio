@@ -1,0 +1,46 @@
+<!-- templates/invoicing/invoice_detail.html -->
+{% extends "layout.html" %}
+{% block title %}Factura {{ inv.numero_completo }}{% endblock %}
+{% block content %}
+
+<div class="container mt-4" style="max-width:900px;">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0 fw-bold text-dark">
+      <i class="bi bi-receipt me-2" style="color:#e65a00;"></i>Factura {{ inv.numero_completo }}
+      {% if inv.estado == 'anulada' %}<span class="av-badge off ms-2">Anulada</span>{% else %}<span class="av-badge on ms-2">Emitida</span>{% endif %}
+    </h5>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-outline-secondary btn-sm">Volver</a>
+      <a href="{{ url_for('invoicing.invoice_print', invoice_id=inv.id) }}" target="_blank" class="btn btn-primary btn-sm">
+        <i class="fas fa-print"></i> Imprimir / PDF
+      </a>
+      {% if inv.estado != 'anulada' %}
+      <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#anularBox">
+        <i class="fas fa-ban"></i> Anular
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if inv.estado != 'anulada' %}
+  <div class="collapse mb-3" id="anularBox">
+    <form method="POST" action="{{ url_for('invoicing.invoice_anular', invoice_id=inv.id) }}"
+          class="d-flex gap-2 align-items-end p-3" style="background:#fdecea;border:1px solid #f7c9a3;border-radius:12px;">
+      <div class="flex-grow-1">
+        <label class="inv-lbl" style="font-size:12px;font-weight:700;">Motivo de anulación</label>
+        <input name="motivo" class="form-control" placeholder="Ej. error en el monto / cliente" required>
+      </div>
+      <button class="btn btn-danger" type="submit"
+        data-av-confirm
+        data-av-title="¿Anular factura?"
+        data-av-message="La factura quedará marcada como ANULADA de forma permanente. El correlativo no se reutiliza. ¿Continuar?">
+        Confirmar anulación
+      </button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% include "invoicing/_invoice_doc.html" %}
+</div>
+
+{% endblock %}

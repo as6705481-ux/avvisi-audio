@@ -115,6 +115,11 @@
           <i class="bi bi-files"></i> Duplicar
         </button>
       </form>
+      {% if user.role in ('admin', 'finance', 'developer') %}
+      <a href="{{ url_for('invoicing.invoice_new_get', quote=q.id) }}" class="btn btn-success ios-btn">
+        <i class="bi bi-receipt"></i> Facturar
+      </a>
+      {% endif %}
     </div>
   </div>
 

@@ -1,0 +1,96 @@
+<!-- templates/invoicing/invoice_config.html -->
+{% extends "layout.html" %}
+{% block title %}Configuración de facturación{% endblock %}
+{% block content %}
+
+<div class="container mt-4" style="max-width:860px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-gear me-2" style="color:#e65a00;"></i>Configuración de facturación</h5>
+    <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+
+  <!-- Emisor -->
+  <form method="POST" action="{{ url_for('invoicing.config_emisor_post') }}" class="cfg-panel mb-4">
+    <div class="cfg-h">Datos del emisor</div>
+    <div class="row g-3">
+      <div class="col-12 col-md-8">
+        <label class="inv-lbl">Razón social *</label>
+        <input name="razon_social" class="form-control" value="{{ emisor.razon_social or '' }}" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="inv-lbl">RTN *</label>
+        <input name="rtn" class="form-control" value="{{ emisor.rtn or '' }}" required>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="inv-lbl">Nombre comercial</label>
+        <input name="nombre_comercial" class="form-control" value="{{ emisor.nombre_comercial or '' }}">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="inv-lbl">Teléfono</label>
+        <input name="telefono" class="form-control" value="{{ emisor.telefono or '' }}">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="inv-lbl">Correo</label>
+        <input name="correo" class="form-control" value="{{ emisor.correo or '' }}">
+      </div>
+      <div class="col-12">
+        <label class="inv-lbl">Dirección</label>
+        <input name="direccion" class="form-control" value="{{ emisor.direccion or '' }}">
+      </div>
+      <div class="col-12">
+        <label class="inv-lbl">Leyenda</label>
+        <input name="leyenda" class="form-control" value="{{ emisor.leyenda or 'La factura es beneficio de todos, ¡exíjala!' }}">
+      </div>
+    </div>
+    <div class="d-flex justify-content-end mt-3">
+      <button class="btn btn-success" type="submit"><i class="fas fa-check"></i> Guardar emisor</button>
+    </div>
+  </form>
+
+  <!-- CAI -->
+  <div class="cfg-panel">
+    <div class="cfg-h">Autorizaciones CAI</div>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr style="font-size:12px;color:#6b7280;">
+            <th>CAI</th><th>Tipo</th><th>Rango</th><th>Emitidas</th><th>Disponibles</th><th>Vence</th><th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in cais %}
+          <tr style="font-size:13.5px;">
+            <td style="font-variant-numeric:tabular-nums;">{{ c.cai }}</td>
+            <td>{{ c.establecimiento }}-{{ c.punto_emision }}-{{ c.tipo_documento }}</td>
+            <td>{{ '%08d'|format(c.rango_desde) }}–{{ '%08d'|format(c.rango_hasta) }}</td>
+            <td>{{ c.emitidas }}</td>
+            <td><strong>{{ c.disponibles }}</strong> / {{ c.total_rango }}</td>
+            <td>{{ c.fecha_limite }}</td>
+            <td>
+              {% if c.vencido %}<span class="av-badge off">Vencido</span>
+              {% elif not c.activo %}<span class="av-badge off">Inactivo</span>
+              {% elif c.disponibles == 0 %}<span class="av-badge off">Agotado</span>
+              {% else %}<span class="av-badge on">Activo</span>{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted py-3">No hay CAI registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-muted mt-3 mb-0" style="font-size:12.5px;">
+      <i class="bi bi-info-circle"></i>
+      El correlativo avanza automáticamente con cada factura emitida. Cuando se agote el rango o venza la fecha,
+      solicita un nuevo CAI al SAR y pídeme que lo registre.
+    </p>
+  </div>
+</div>
+
+<style>
+  .cfg-panel { background:#fff; border:1px solid #ececf1; border-radius:16px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .cfg-h { font-size:13px; font-weight:800; color:#374151; text-transform:uppercase; letter-spacing:.3px; margin-bottom:16px; }
+  .inv-lbl { font-size:12px; font-weight:700; color:#4b5563; margin-bottom:4px; display:block; }
+</style>
+
+{% endblock %}

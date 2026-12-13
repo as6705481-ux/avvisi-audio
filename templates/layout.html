@@ -403,6 +403,14 @@
             </li>
             {% endif %}
 
+            {% if user.role in ('admin', 'finance', 'developer') %}
+            <li>
+                <a href="{{ url_for('invoicing.invoices_list') }}">
+                    <i class="bi bi-receipt"></i><span>Facturación</span>
+                </a>
+            </li>
+            {% endif %}
+
             {% if user.role in ('admin', 'developer') %}
             <li>
                 <a href="{{ url_for('users.users_list') }}">

@@ -1,0 +1,259 @@
+<!-- templates/invoicing/invoice_new.html -->
+{% extends "layout.html" %}
+{% block title %}Nueva factura{% endblock %}
+{% block content %}
+
+<div class="container mt-4" style="max-width:960px;">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-receipt me-2" style="color:#e65a00;"></i>Nueva factura</h5>
+    <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-outline-secondary btn-sm">Volver</a>
+  </div>
+
+  {% if not active_cai %}
+  <div class="inv-box warn mb-3">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    No hay un CAI activo/vigente con correlativos disponibles. No se puede emitir.
+  </div>
+  {% else %}
+
+  {% if quotation_id %}
+  <div class="inv-box info mb-3"><i class="bi bi-link-45deg"></i>
+    Precargada desde la cotización <strong>{{ prefill.quote_number or quotation_id }}</strong>. Revisa y ajusta antes de emitir.
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('invoicing.invoice_new_post') }}" id="invForm">
+    <input type="hidden" name="quotation_id" value="{{ quotation_id or '' }}">
+
+    <!-- Emisor (solo lectura) -->
+    <div class="inv-panel mb-3">
+      <div class="inv-panel-h">Emisor</div>
+      <div class="inv-emisor">
+        <div><strong>{{ emisor.razon_social }}</strong> ({{ emisor.nombre_comercial }})</div>
+        <div>RTN: {{ emisor.rtn }}</div>
+        <div class="text-muted">CAI próximo: {{ active_cai.establecimiento }}-{{ active_cai.punto_emision }}-{{ active_cai.tipo_documento }}-{{ '%08d'|format(active_cai.siguiente) }} · vence {{ active_cai.fecha_limite }}</div>
+      </div>
+    </div>
+
+    <!-- Cliente -->
+    <div class="inv-panel mb-3">
+      <div class="inv-panel-h">Cliente</div>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <label class="inv-lbl">Seleccionar cliente existente</label>
+          <select id="clientSelect" class="form-select">
+            <option value="">— Escribir manualmente —</option>
+            {% for c in clients %}
+            <option value="{{ c.id }}" data-rtn="{{ c.tax_id }}"
+              {{ 'selected' if c.id == prefill.client_id }}>{{ c.name }}{% if c.tax_id %} · {{ c.tax_id }}{% endif %}</option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="client_id" id="clientId" value="{{ prefill.client_id or '' }}">
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="inv-lbl">Fecha de emisión</label>
+          <input name="fecha_emision" type="date" class="form-control" value="{{ today }}" required>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="inv-lbl">Nombre / razón social *</label>
+          <input name="cliente_nombre" id="cliNombre" class="form-control" value="{{ prefill.cliente.nombre or '' }}" required>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="inv-lbl">RTN / Identidad</label>
+          <input name="cliente_rtn" id="cliRtn" class="form-control" value="{{ prefill.cliente.rtn or '' }}">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="inv-lbl">Teléfono</label>
+          <input name="cliente_telefono" class="form-control" value="{{ prefill.cliente.telefono or '' }}">
+        </div>
+        <div class="col-12 col-md-8">
+          <label class="inv-lbl">Dirección</label>
+          <input name="cliente_direccion" class="form-control" value="{{ prefill.cliente.direccion or '' }}">
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="inv-lbl">Correo</label>
+          <input name="cliente_correo" class="form-control" value="{{ prefill.cliente.correo or '' }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Líneas -->
+    <div class="inv-panel mb-3">
+      <div class="inv-panel-h d-flex justify-content-between align-items-center">
+        <span>Detalle</span>
+        <button type="button" class="btn btn-sm btn-outline-success" id="addLine"><i class="fas fa-plus"></i> Línea</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table inv-lines align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width:90px;">Cant.</th>
+              <th>Descripción</th>
+              <th style="width:120px;">P. unit.</th>
+              <th style="width:110px;">Descuento</th>
+              <th style="width:110px;">ISV</th>
+              <th style="width:120px;" class="text-end">Importe</th>
+              <th style="width:40px;"></th>
+            </tr>
+          </thead>
+          <tbody id="linesBody"><!-- filas dinámicas --></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Totales + notas -->
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <div class="inv-panel h-100">
+          <div class="inv-panel-h">Notas (opcional)</div>
+          <textarea name="notas" class="form-control" rows="4" placeholder="Observaciones…"></textarea>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="inv-panel inv-totals">
+          <div class="inv-trow"><span>Subtotal</span><span id="tSubtotal">L 0.00</span></div>
+          <div class="inv-trow"><span>Descuentos</span><span id="tDescuento">L 0.00</span></div>
+          <div class="inv-trow"><span>Importe exento</span><span id="tExento">L 0.00</span></div>
+          <div class="inv-trow"><span>Gravado 15%</span><span id="tGrav15">L 0.00</span></div>
+          <div class="inv-trow"><span>ISV 15%</span><span id="tIsv15">L 0.00</span></div>
+          <div class="inv-trow"><span>Gravado 18%</span><span id="tGrav18">L 0.00</span></div>
+          <div class="inv-trow"><span>ISV 18%</span><span id="tIsv18">L 0.00</span></div>
+          <div class="inv-trow total"><span>TOTAL</span><span id="tTotal">L 0.00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-secondary">Cancelar</a>
+      <button class="btn btn-success" type="submit"
+        data-av-confirm
+        data-av-title="¿Emitir factura?"
+        data-av-message="Se consumirá el siguiente correlativo autorizado y la factura quedará registrada de forma permanente (no se puede editar, solo anular). ¿Continuar?">
+        <i class="fas fa-check"></i> Emitir factura
+      </button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+{% set prefill_lines = prefill.lineas if prefill and prefill.lineas else [] %}
+<script id="prefillData" type="application/json">{{ prefill_lines | tojson }}</script>
+
+<style>
+  .inv-box { border-radius:12px; padding:10px 16px; font-size:13.5px; display:flex; align-items:center; gap:8px; }
+  .inv-box.warn { background:#fdecea; color:#9a3412; border:1px solid #f7c9a3; }
+  .inv-box.info { background:#eaf2fe; color:#1e40af; border:1px solid #c3d9f7; }
+  .inv-panel { background:#fff; border:1px solid #ececf1; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .inv-panel-h { font-size:13px; font-weight:800; color:#374151; text-transform:uppercase; letter-spacing:.3px; margin-bottom:14px; }
+  .inv-lbl { font-size:12px; font-weight:700; color:#4b5563; margin-bottom:4px; display:block; }
+  .inv-emisor { font-size:14px; line-height:1.7; }
+  .inv-lines th { font-size:12px; color:#6b7280; font-weight:700; border-top:0; }
+  .inv-lines td { vertical-align:middle; }
+  .inv-lines input, .inv-lines select { font-size:14px; }
+  .inv-totals { display:flex; flex-direction:column; gap:8px; }
+  .inv-trow { display:flex; justify-content:space-between; font-size:14px; color:#374151; }
+  .inv-trow span:last-child { font-variant-numeric:tabular-nums; font-weight:600; }
+  .inv-trow.total { border-top:2px solid #111; padding-top:10px; margin-top:4px; font-size:18px; font-weight:800; color:#111; }
+  .line-importe { font-variant-numeric:tabular-nums; font-weight:700; }
+</style>
+
+<script>
+(function () {
+  const body = document.getElementById('linesBody');
+  if (!body) return;
+
+  function money(n) { return 'L ' + (Number(n)||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+  function rowHtml(l) {
+    l = l || {};
+    return `
+      <tr class="line-row">
+        <td><input type="number" step="0.01" min="0" name="line_cantidad" class="form-control form-control-sm l-qty" value="${l.cantidad ?? 1}"></td>
+        <td><input name="line_descripcion" class="form-control form-control-sm l-desc" value="${(l.descripcion ?? '').replace(/"/g,'&quot;')}" placeholder="Descripción del bien o servicio"></td>
+        <td><input type="number" step="0.01" min="0" name="line_precio" class="form-control form-control-sm l-price" value="${l.precio ?? 0}"></td>
+        <td><input type="number" step="0.01" min="0" name="line_descuento" class="form-control form-control-sm l-disc" value="${l.descuento ?? 0}"></td>
+        <td>
+          <select name="line_isv" class="form-select form-select-sm l-isv">
+            <option value="15" ${(l.isv??'15')==='15'?'selected':''}>15%</option>
+            <option value="18" ${l.isv==='18'?'selected':''}>18%</option>
+            <option value="exento" ${l.isv==='exento'?'selected':''}>Exento</option>
+          </select>
+        </td>
+        <td class="text-end"><span class="line-importe">L 0.00</span></td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0 l-del" title="Quitar"><i class="fas fa-times"></i></button></td>
+      </tr>`;
+  }
+
+  function recalc() {
+    let sub=0, desc=0, exento=0, g15=0, g18=0;
+    body.querySelectorAll('.line-row').forEach(function (r) {
+      const qty = parseFloat(r.querySelector('.l-qty').value) || 0;
+      const price = parseFloat(r.querySelector('.l-price').value) || 0;
+      let d = parseFloat(r.querySelector('.l-disc').value) || 0;
+      const isv = r.querySelector('.l-isv').value;
+      const bruto = qty * price;
+      if (d > bruto) d = bruto;
+      const imp = bruto - d;
+      r.querySelector('.line-importe').textContent = money(imp);
+      sub += bruto; desc += d;
+      if (isv === 'exento') exento += imp;
+      else if (isv === '18') g18 += imp;
+      else g15 += imp;
+    });
+    const isv15 = g15 * 0.15, isv18 = g18 * 0.18;
+    const total = exento + g15 + g18 + isv15 + isv18;
+    document.getElementById('tSubtotal').textContent = money(sub);
+    document.getElementById('tDescuento').textContent = money(desc);
+    document.getElementById('tExento').textContent = money(exento);
+    document.getElementById('tGrav15').textContent = money(g15);
+    document.getElementById('tIsv15').textContent = money(isv15);
+    document.getElementById('tGrav18').textContent = money(g18);
+    document.getElementById('tIsv18').textContent = money(isv18);
+    document.getElementById('tTotal').textContent = money(total);
+  }
+
+  function addRow(l) {
+    body.insertAdjacentHTML('beforeend', rowHtml(l));
+    recalc();
+  }
+
+  body.addEventListener('input', recalc);
+  body.addEventListener('change', recalc);
+  body.addEventListener('click', function (e) {
+    const del = e.target.closest('.l-del');
+    if (del) { del.closest('tr').remove(); recalc(); }
+  });
+  document.getElementById('addLine').addEventListener('click', function () { addRow(); });
+
+  // Precarga
+  let pre = [];
+  try { pre = JSON.parse(document.getElementById('prefillData').textContent) || []; } catch (e) {}
+  if (pre.length) { pre.forEach(addRow); } else { addRow(); }
+
+  // Cliente select -> autollenar nombre/rtn
+  const sel = document.getElementById('clientSelect');
+  if (sel) {
+    sel.addEventListener('change', function () {
+      document.getElementById('clientId').value = sel.value;
+      const opt = sel.options[sel.selectedIndex];
+      if (sel.value) {
+        const name = opt.textContent.split(' · ')[0].trim();
+        document.getElementById('cliNombre').value = name;
+        document.getElementById('cliRtn').value = opt.getAttribute('data-rtn') || '';
+      }
+    });
+  }
+
+  // Evitar enviar sin líneas válidas
+  document.getElementById('invForm').addEventListener('submit', function (e) {
+    const any = Array.from(body.querySelectorAll('.line-row')).some(function (r) {
+      return (r.querySelector('.l-desc').value.trim() !== '') &&
+             ((parseFloat(r.querySelector('.l-qty').value)||0) * (parseFloat(r.querySelector('.l-price').value)||0) > 0);
+    });
+    if (!any) { e.preventDefault(); alert('Agrega al menos una línea con descripción y monto.'); }
+  });
+})();
+</script>
+
+{% endblock %}
