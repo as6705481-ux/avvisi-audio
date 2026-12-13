@@ -18,6 +18,7 @@ from .service import (
     list_clients_for_select,
     list_invoices,
     prefill_from_quote,
+    preview_invoice,
     update_emisor,
 )
 
@@ -60,6 +61,21 @@ def invoice_new_get():
         prefill=prefill,
         quotation_id=quotation_id,
         today=date.today().isoformat(),
+    )
+
+
+@bp.post("/preview")
+@role_required(*INVOICE_ROLES)
+def invoice_preview_post():
+    try:
+        data = preview_invoice(request.form)
+    except Exception as e:
+        flash_exception("No se pudo generar la vista previa", e)
+        return redirect(url_for("invoicing.invoice_new_get"))
+    return render_template(
+        "invoicing/invoice_preview.html",
+        inv=data["inv"],
+        raw=data["raw"],
     )
 
 

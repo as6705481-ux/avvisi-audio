@@ -1,0 +1,71 @@
+<!-- templates/invoicing/invoice_preview.html -->
+{% extends "layout.html" %}
+{% block title %}Vista previa de factura{% endblock %}
+{% block content %}
+
+<div class="container mt-4" style="max-width:900px;">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-eye me-2" style="color:#e65a00;"></i>Vista previa de la factura</h5>
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="history.back()">
+      <i class="fas fa-pen"></i> Volver a editar
+    </button>
+  </div>
+
+  <div class="prev-banner mb-3">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>
+      <strong>Todavía NO se ha generado la factura.</strong>
+      Revisá que todo esté correcto. Al confirmar, se consumirá el correlativo
+      <strong>{{ inv.numero_completo }}</strong> y la factura quedará registrada de forma permanente
+      (no se puede editar, solo anular).
+    </div>
+  </div>
+
+  {% include "invoicing/_invoice_doc.html" %}
+
+  <!-- Barra de confirmación -->
+  <form method="POST" action="{{ url_for('invoicing.invoice_new_post') }}" class="mt-4">
+    <input type="hidden" name="fecha_emision" value="{{ raw.fecha_emision }}">
+    <input type="hidden" name="client_id" value="{{ raw.client_id }}">
+    <input type="hidden" name="quotation_id" value="{{ raw.quotation_id }}">
+    <input type="hidden" name="notas" value="{{ raw.notas }}">
+    <input type="hidden" name="cliente_nombre" value="{{ raw.cliente_nombre }}">
+    <input type="hidden" name="cliente_rtn" value="{{ raw.cliente_rtn }}">
+    <input type="hidden" name="cliente_direccion" value="{{ raw.cliente_direccion }}">
+    <input type="hidden" name="cliente_correo" value="{{ raw.cliente_correo }}">
+    <input type="hidden" name="cliente_telefono" value="{{ raw.cliente_telefono }}">
+    {% for l in raw.lineas %}
+    <input type="hidden" name="line_cantidad"    value="{{ l.cantidad }}">
+    <input type="hidden" name="line_descripcion" value="{{ l.descripcion }}">
+    <input type="hidden" name="line_precio"      value="{{ l.precio }}">
+    <input type="hidden" name="line_descuento"   value="{{ l.descuento }}">
+    <input type="hidden" name="line_isv"         value="{{ l.isv }}">
+    {% endfor %}
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 prev-confirm">
+      <div class="text-muted" style="font-size:13px;">
+        <i class="bi bi-info-circle"></i> Si algo no está bien, usá <strong>Volver a editar</strong>.
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" onclick="history.back()">Volver a editar</button>
+        <button class="btn btn-success btn-lg" type="submit"
+          data-av-confirm
+          data-av-title="¿Seguro que querés generar la factura?"
+          data-av-message="Se emitirá la factura {{ inv.numero_completo }} de forma permanente y se consumirá ese correlativo. Esta acción no se puede deshacer (solo anular). ¿Continuar?">
+          <i class="fas fa-check-circle"></i> Sí, generar factura
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<style>
+  .prev-banner { display:flex; gap:12px; align-items:flex-start; background:#fff3cd; border:1px solid #e0a800;
+    border-radius:12px; padding:14px 18px; color:#7a5c00; font-size:14px; }
+  .prev-banner i { font-size:20px; flex-shrink:0; margin-top:1px; }
+  .prev-confirm { background:#fff; border:1px solid #ececf1; border-radius:14px; padding:16px 18px;
+    box-shadow:0 1px 3px rgba(0,0,0,.04); margin-top:18px; }
+</style>
+
+{% endblock %}

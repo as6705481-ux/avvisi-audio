@@ -357,6 +357,80 @@ def _cliente_from_form(form) -> dict:
     return base
 
 
+def preview_invoice(form) -> dict:
+    """Arma la factura tal como quedará, SIN emitir ni consumir correlativo.
+    Devuelve {'inv': <dict para el documento>, 'raw': <valores para re-enviar>}."""
+    cai = get_active_cai()
+    if not cai:
+        raise ValueError(
+            "No hay un CAI activo, vigente y con correlativos disponibles. "
+            "Revisa la configuración de facturación."
+        )
+    lineas = _parse_lines(form)
+    tot = _totales(lineas)
+    cliente = _cliente_from_form(form)
+    emisor = get_emisor()
+    if not emisor:
+        raise ValueError("Faltan los datos del emisor. Configúralos antes de facturar.")
+
+    est, punto, tipo = cai["establecimiento"], cai["punto_emision"], cai["tipo_documento"]
+    corr = cai["siguiente"]
+    numero = f"{est}-{punto}-{tipo}-{corr:08d}"
+    rango = (
+        f"{est}-{punto}-{tipo}-{cai['rango_desde']:08d} al "
+        f"{est}-{punto}-{tipo}-{cai['rango_hasta']:08d}"
+    )
+
+    inv = {
+        "id": "preview",
+        "estado": "emitida",
+        "numero_completo": numero,
+        "correlativo": corr,
+        "cai": cai["cai"],
+        "rango_autorizado": rango,
+        "fecha_limite_emision": str(cai["fecha_limite"])[:10],
+        "fecha_emision": _clean(form.get("fecha_emision")) or date.today().isoformat(),
+        "emisor": {
+            "razon_social": emisor.get("razon_social"),
+            "nombre_comercial": emisor.get("nombre_comercial"),
+            "rtn": emisor.get("rtn"),
+            "direccion": emisor.get("direccion"),
+            "telefono": emisor.get("telefono"),
+            "correo": emisor.get("correo"),
+            "leyenda": emisor.get("leyenda"),
+        },
+        "cliente": cliente,
+        "lineas": lineas,
+        "total_en_letras": numero_a_letras(tot["total"]),
+        "notas": _clean(form.get("notas")),
+        "motivo_anulacion": None,
+        **tot,
+    }
+
+    raw = {
+        "fecha_emision": inv["fecha_emision"],
+        "client_id": _clean(form.get("client_id")) or "",
+        "quotation_id": _clean(form.get("quotation_id")) or "",
+        "notas": inv["notas"] or "",
+        "cliente_nombre": cliente.get("nombre", ""),
+        "cliente_rtn": cliente.get("rtn", ""),
+        "cliente_direccion": cliente.get("direccion", ""),
+        "cliente_correo": cliente.get("correo", ""),
+        "cliente_telefono": cliente.get("telefono", ""),
+        "lineas": [
+            {
+                "cantidad": l["cantidad"],
+                "descripcion": l["descripcion"],
+                "precio": l["precio"],
+                "descuento": l["descuento"],
+                "isv": l["isv"],
+            }
+            for l in lineas
+        ],
+    }
+    return {"inv": inv, "raw": raw}
+
+
 def create_invoice(form, created_by: str | None = None) -> dict:
     """Valida, calcula y emite la factura de forma atómica. Devuelve {id, numero_completo}."""
     sb = get_service_client()
