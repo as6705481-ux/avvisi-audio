@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from datetime import date
-
 from flask import flash, redirect, render_template, request, session, url_for
 
 from blueprints.invoicing import bp
 from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
+from utils.dates import local_today
 
 from .service import (
     anular_invoice,
@@ -62,7 +61,7 @@ def invoice_new_get():
         clients=list_clients_for_select(),
         prefill=prefill,
         quotation_id=quotation_id,
-        today=date.today().isoformat(),
+        today=local_today().isoformat(),
     )
 
 
@@ -146,7 +145,7 @@ def invoice_anular(invoice_id: str):
 # ---- Libro de ventas ----
 def _libro_range():
     from datetime import timedelta
-    hoy = date.today()
+    hoy = local_today()
     desde = (request.args.get("desde") or "").strip() or hoy.replace(day=1).isoformat()
     hasta = (request.args.get("hasta") or "").strip() or hoy.isoformat()
     return desde, hasta

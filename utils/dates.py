@@ -1,12 +1,19 @@
 from __future__ import annotations
 
-from datetime import datetime
+import os
+from datetime import date, datetime
 
 import pytz
 
 
 def tzinfo(tzname: str):
     return pytz.timezone(tzname)
+
+
+def local_today(tzname: str | None = None) -> date:
+    """Fecha actual del negocio, independiente de la zona horaria del servidor."""
+    zone = tzname or os.getenv("TZ_DEFAULT", "America/Tegucigalpa")
+    return datetime.now(tzinfo(zone)).date()
 
 
 def to_tz(dt: datetime, tzname: str) -> datetime:

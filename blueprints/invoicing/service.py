@@ -1,10 +1,11 @@
 # blueprints/invoicing/service.py
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 from extensions.supabase import get_service_client
+from utils.dates import local_today
 from utils.num_letras import numero_a_letras
 
 ISV_15 = 0.15
@@ -83,7 +84,7 @@ def list_cais() -> list[dict]:
         c["emitidas"] = max(0, (c.get("siguiente") or c["rango_desde"]) - c["rango_desde"])
         c["disponibles"] = max(0, c["rango_hasta"] - (c.get("siguiente") or c["rango_desde"]) + 1)
         c["total_rango"] = c["rango_hasta"] - c["rango_desde"] + 1
-        c["vencido"] = str(c.get("fecha_limite") or "")[:10] < date.today().isoformat()
+        c["vencido"] = str(c.get("fecha_limite") or "")[:10] < local_today().isoformat()
     return rows
 
 
@@ -99,7 +100,7 @@ def get_active_cai() -> dict | None:
         .data
         or []
     )
-    today = date.today().isoformat()
+    today = local_today().isoformat()
     for c in rows:
         vigente = str(c.get("fecha_limite") or "")[:10] >= today
         disponible = (c.get("siguiente") or c["rango_desde"]) <= c["rango_hasta"]
@@ -459,7 +460,7 @@ def preview_invoice(form) -> dict:
         "cai": cai["cai"],
         "rango_autorizado": rango,
         "fecha_limite_emision": str(cai["fecha_limite"])[:10],
-        "fecha_emision": _clean(form.get("fecha_emision")) or date.today().isoformat(),
+        "fecha_emision": _clean(form.get("fecha_emision")) or local_today().isoformat(),
         "emisor": {
             "razon_social": emisor.get("razon_social"),
             "nombre_comercial": emisor.get("nombre_comercial"),
@@ -520,7 +521,7 @@ def create_invoice(form, created_by: str | None = None) -> dict:
         raise ValueError("Faltan los datos del emisor. Configúralos antes de facturar.")
 
     data = {
-        "fecha_emision": _clean(form.get("fecha_emision")) or date.today().isoformat(),
+        "fecha_emision": _clean(form.get("fecha_emision")) or local_today().isoformat(),
         "emisor": {
             "rtn": emisor.get("rtn"),
             "razon_social": emisor.get("razon_social"),
