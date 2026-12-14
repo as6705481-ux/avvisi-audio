@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import flash, redirect, render_template, request, url_for
 
 from blueprints.suppliers import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -35,6 +36,7 @@ def supplier_add_get():
 def supplier_add_post():
     try:
         create_supplier(request.form)
+        log_action("Proveedores", "Crear", summary=f"Agregó el proveedor «{request.form.get('name') or '—'}».", entity="proveedor")
         flash("Proveedor agregado.", "success")
     except Exception as e:
         flash_exception("No se pudo agregar", e)
@@ -53,6 +55,7 @@ def supplier_edit_get(supplier_id: str):
 def supplier_edit_post(supplier_id: str):
     try:
         update_supplier(supplier_id, request.form)
+        log_action("Proveedores", "Editar", summary=f"Editó el proveedor «{request.form.get('name') or '—'}».", entity="proveedor", entity_id=supplier_id)
         flash("Proveedor actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar", e)
@@ -64,6 +67,7 @@ def supplier_edit_post(supplier_id: str):
 def supplier_delete(supplier_id: str):
     try:
         delete_supplier(supplier_id)
+        log_action("Proveedores", "Eliminar", summary="Eliminó un proveedor.", entity="proveedor", entity_id=supplier_id)
         flash("Proveedor eliminado.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar", e)
@@ -85,6 +89,7 @@ def supplier_set_status(supplier_id: str):
 
     try:
         set_supplier_status(supplier_id, new_val)
+        log_action("Proveedores", "Cambiar estado", summary=f"{'Activó' if new_val else 'Desactivó'} un proveedor.", entity="proveedor", entity_id=supplier_id)
         flash(f"Proveedor {'activado' if new_val else 'desactivado'}.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar estado", e)

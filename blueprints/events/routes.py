@@ -4,6 +4,7 @@ from flask import flash, redirect, render_template, request, url_for
 
 from blueprints.events import bp
 from config import Settings
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import login_required
 from utils.dates import fmt_datetime_local, parse_datetime_local
@@ -72,6 +73,7 @@ def event_add_post():
     try:
         payload = _event_payload_from_form(request.form)
         create_event(payload)
+        log_action("Eventos", "Crear", summary=f"Agregó el evento «{request.form.get('name') or '—'}».", entity="evento")
         flash("Evento agregado.", "success")
     except Exception as e:
         flash_exception("No se pudo agregar", e)
@@ -102,6 +104,7 @@ def event_edit_post(event_id: str):
     try:
         payload = _event_payload_from_form(request.form)
         update_event(event_id, payload)
+        log_action("Eventos", "Editar", summary=f"Editó el evento «{request.form.get('name') or '—'}».", entity="evento", entity_id=event_id)
         flash("Evento actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar", e)
@@ -113,6 +116,7 @@ def event_edit_post(event_id: str):
 def event_delete(event_id: str):
     try:
         delete_event(event_id)
+        log_action("Eventos", "Eliminar", summary="Eliminó un evento.", entity="evento", entity_id=event_id)
         flash("Evento eliminado.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar", e)

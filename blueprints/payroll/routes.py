@@ -3,6 +3,7 @@ from __future__ import annotations
 from flask import flash, redirect, render_template, request, session, url_for
 
 from blueprints.payroll import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -37,6 +38,7 @@ def payroll_new_get():
 def payroll_new_post():
     try:
         period_id = create_period(request.form, created_by=session.get("user_id"))
+        log_action("Planilla", "Crear", summary=f"Creó la planilla «{request.form.get('title') or '—'}».", entity="planilla", entity_id=period_id)
         flash("Planilla creada.", "success")
         return redirect(url_for("payroll.payroll_detail", period_id=period_id))
     except Exception as e:
@@ -105,7 +107,9 @@ def payroll_entry_delete(entry_id: str):
 @role_required("admin")
 def payroll_set_status(period_id: str):
     try:
-        set_period_status(period_id, request.form.get("status"))
+        estado = request.form.get("status")
+        set_period_status(period_id, estado)
+        log_action("Planilla", "Cambiar estado", summary=f"Cambió el estado de la planilla a «{estado}».", entity="planilla", entity_id=period_id)
         flash("Estado actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo cambiar el estado", e)
@@ -117,6 +121,7 @@ def payroll_set_status(period_id: str):
 def payroll_delete(period_id: str):
     try:
         delete_period(period_id)
+        log_action("Planilla", "Eliminar", summary="Eliminó una planilla.", entity="planilla", entity_id=period_id)
         flash("Planilla eliminada.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar la planilla", e)

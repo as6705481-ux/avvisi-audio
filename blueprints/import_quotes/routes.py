@@ -12,6 +12,7 @@ import io
 from flask import flash, redirect, render_template, request, url_for
 
 from blueprints.import_quotes import bp
+from services.audit import log_action
 from services.session_user import role_required
 
 from .parser import parse_xlsx, parse_pdf
@@ -102,6 +103,7 @@ def import_preview():
 def import_create():
     try:
         quote_id, quote_no = create_import(request.form)
+        log_action("Cotizaciones", "Importar", summary=f"Importó la cotización {quote_no}.", entity="cotizacion", entity_id=quote_id)
         flash(f"Cotización {quote_no} importada correctamente.", "success")
         return redirect(url_for("quotations.quotation_edit_get", quote_id=quote_id))
 

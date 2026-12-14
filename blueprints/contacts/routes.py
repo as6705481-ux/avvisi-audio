@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import flash, redirect, render_template, request, url_for
 
 from blueprints.contacts import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -37,6 +38,7 @@ def contact_add_get():
 def contact_add_post():
     try:
         create_contact(request.form)
+        log_action("Contactos", "Crear", summary=f"Agregó el contacto «{request.form.get('name') or request.form.get('full_name') or '—'}».", entity="contacto")
         flash("Contacto agregado.", "success")
     except Exception as e:
         flash_exception("No se pudo agregar", e)
@@ -56,6 +58,7 @@ def contact_edit_get(contact_id: str):
 def contact_edit_post(contact_id: str):
     try:
         update_contact(contact_id, request.form)
+        log_action("Contactos", "Editar", summary="Editó un contacto.", entity="contacto", entity_id=contact_id)
         flash("Contacto actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar", e)
@@ -67,6 +70,7 @@ def contact_edit_post(contact_id: str):
 def contact_delete(contact_id: str):
     try:
         delete_contact(contact_id)
+        log_action("Contactos", "Eliminar", summary="Eliminó un contacto.", entity="contacto", entity_id=contact_id)
         flash("Contacto eliminado.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar", e)

@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import flash, redirect, render_template, request, url_for
 
 from blueprints.items import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -40,6 +41,7 @@ def items_add_get():
 def items_add_post():
     try:
         create_item(request.form)
+        log_action("Productos", "Crear", summary=f"Agregó el producto «{request.form.get('name') or '—'}».", entity="producto")
         flash("Producto agregado.", "success")
     except Exception as e:
         flash_exception("No se pudo agregar", e)
@@ -75,6 +77,7 @@ def items_edit_get(item_id: str):
 def items_edit_post(item_id: str):
     try:
         update_item(item_id, request.form)
+        log_action("Productos", "Editar", summary=f"Editó el producto «{request.form.get('name') or '—'}».", entity="producto", entity_id=item_id)
         flash("Producto actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar", e)
@@ -86,6 +89,7 @@ def items_edit_post(item_id: str):
 def items_delete(item_id: str):
     try:
         delete_item(item_id)
+        log_action("Productos", "Eliminar", summary="Eliminó un producto.", entity="producto", entity_id=item_id)
         flash("Producto eliminado.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar", e)
@@ -108,6 +112,7 @@ def items_set_status(item_id: str):
 
     try:
         set_item_status(item_id, new_val)
+        log_action("Productos", "Cambiar estado", summary=f"{'Activó' if new_val else 'Desactivó'} un producto.", entity="producto", entity_id=item_id)
         flash(f"Producto {'activado' if new_val else 'desactivado'}.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar estado", e)

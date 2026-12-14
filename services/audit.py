@@ -9,11 +9,13 @@ from extensions.supabase import get_service_client
 # Catálogos para los filtros (se combinan con lo que exista en la BD).
 MODULES = [
     "Acceso", "Facturación", "Finanzas", "Cotizaciones",
-    "Clientes", "Contactos", "Productos", "Planilla", "Usuarios",
+    "Clientes", "Contactos", "Eventos", "Productos",
+    "Proveedores", "Planilla", "Usuarios",
 ]
 ACTIONS = [
     "Iniciar sesión", "Crear", "Editar", "Eliminar",
-    "Emitir factura", "Anular", "Cambiar estado", "Duplicar", "Configurar",
+    "Emitir factura", "Anular", "Cambiar estado", "Duplicar",
+    "Importar", "Restaurar", "Configurar",
 ]
 
 

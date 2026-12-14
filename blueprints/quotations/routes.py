@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import flash, redirect, render_template, request, session, url_for, jsonify
 
 from blueprints.quotations import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -63,6 +64,7 @@ def quotation_add_get():
 def quotation_add_post():
     try:
         quote_id, quote_number = create_quote_from_form(request.form)
+        log_action("Cotizaciones", "Crear", summary=f"Creó la cotización {quote_number}.", entity="cotizacion", entity_id=quote_id)
         flash(f"Cotización {quote_number} creada.", "success")
         return redirect(url_for("quotations.quotation_edit_get", quote_id=quote_id))
     except Exception as e:
@@ -145,6 +147,9 @@ def quotation_line_delete(quote_id: str, line_id: str):
 def quotation_set_status(quote_id: str):
     try:
         set_quote_status_from_form(quote_id, request.form)
+        log_action("Cotizaciones", "Cambiar estado",
+                   summary=f"Cambió el estado de una cotización a «{request.form.get('status') or request.form.get('to') or '—'}».",
+                   entity="cotizacion", entity_id=quote_id)
         flash("Estado actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo cambiar estado", e)
@@ -161,6 +166,7 @@ def quotation_set_status(quote_id: str):
 def quotation_duplicate(quote_id: str):
     try:
         new_id, new_no = duplicate_quote(quote_id)
+        log_action("Cotizaciones", "Duplicar", summary=f"Duplicó una cotización como {new_no}.", entity="cotizacion", entity_id=new_id)
         flash(f"Cotización duplicada como {new_no}.", "success")
         return redirect(url_for("quotations.quotation_edit_get", quote_id=new_id))
     except Exception as e:
@@ -173,6 +179,7 @@ def quotation_duplicate(quote_id: str):
 def quotation_accept(quote_id: str):
     try:
         accept_quote(quote_id, user_id=None)  # si tenés user_id real, pásalo
+        log_action("Cotizaciones", "Cambiar estado", summary="Aceptó una cotización (reservas creadas).", entity="cotizacion", entity_id=quote_id)
         flash("Cotización aceptada y reservas creadas (estado: firm).", "success")
     except Exception as e:
         flash_exception("Error al aceptar y reservar", e)
@@ -184,6 +191,7 @@ def quotation_accept(quote_id: str):
 def quotation_delete(quote_id: str):
     try:
         delete_quote_strict(quote_id)
+        log_action("Cotizaciones", "Eliminar", summary="Envió una cotización a la papelera.", entity="cotizacion", entity_id=quote_id)
         flash("Cotización eliminada.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar", e)
@@ -224,6 +232,7 @@ def quotation_trash():
 def quotation_restore(quote_id: str):
     try:
         restore_quote(quote_id)
+        log_action("Cotizaciones", "Restaurar", summary="Restauró una cotización desde la papelera.", entity="cotizacion", entity_id=quote_id)
         flash("Cotización restaurada.", "success")
     except Exception as e:
         flash_exception("No se pudo restaurar", e)
@@ -235,6 +244,7 @@ def quotation_restore(quote_id: str):
 def quotation_permanent_delete(quote_id: str):
     try:
         permanent_delete_quote(quote_id)
+        log_action("Cotizaciones", "Eliminar", summary="Eliminó una cotización definitivamente.", entity="cotizacion", entity_id=quote_id)
         flash("Cotización eliminada definitivamente.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar", e)
