@@ -26,6 +26,10 @@
   .fi-nb-number { font-size:15pt; font-weight:900; color:var(--navy); line-height:1.1; font-variant-numeric:tabular-nums; }
   .fi-nb-number .corr { color:var(--orange); }
   .fi-nb-dates { font-size:7.5pt; color:var(--gray); line-height:1.8; margin-top:3px; }
+  .fi-copytag { margin-top:5px; display:inline-block; font-size:8pt; font-weight:800; letter-spacing:1px;
+    padding:2px 10px; border-radius:3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .fi-copytag.original { background:var(--orange); color:#fff; }
+  .fi-copytag.copia { background:var(--navy); color:#fff; }
 
   /* Franja fiscal (CAI) */
   .fi-fiscal { background:var(--navy); color:#fff; padding:8px 40px; display:flex; flex-wrap:wrap; gap:4px 26px; font-size:7.8pt; }
@@ -118,6 +122,9 @@
         <div class="fi-nb-label">Factura N°</div>
         <div class="fi-nb-number">{{ _np[0] }}-<span class="corr">{{ _np[1] }}</span></div>
         <div class="fi-nb-dates">Fecha de emisión: {{ inv.fecha_emision }}</div>
+        {% if copia is defined and copia %}
+        <div class="fi-copytag {{ copia }}">{{ 'ORIGINAL' if copia == 'original' else 'COPIA' }}</div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -197,8 +204,14 @@
       <div class="fi-sig-title">Firma y sello autorizado</div>
     </div>
     <div class="fi-copia">
+      {% if copia is defined and copia == 'original' %}
+      <div><b>ORIGINAL</b> — Cliente</div>
+      {% elif copia is defined and copia == 'copia' %}
+      <div><b>COPIA</b> — Obligado tributario emisor</div>
+      {% else %}
       <div><b>ORIGINAL:</b> Cliente</div>
       <div><b>COPIA:</b> Obligado tributario emisor</div>
+      {% endif %}
     </div>
   </div>
 
