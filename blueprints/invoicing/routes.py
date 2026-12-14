@@ -91,6 +91,12 @@ def invoice_new_post():
             summary=f"Factura {out.get('numero_completo')} emitida.",
             entity="factura", entity_id=out.get("id"),
         )
+        if out.get("quote_converted") and out.get("quotation_id"):
+            log_action(
+                "Cotizaciones", "Cambiar estado",
+                summary=f"Cotización convertida al emitir la factura {out.get('numero_completo')}.",
+                entity="cotizacion", entity_id=out.get("quotation_id"),
+            )
         flash(f"Factura {out.get('numero_completo')} emitida.", "success")
         return redirect(url_for("invoicing.invoice_detail", invoice_id=out["id"]))
     except Exception as e:

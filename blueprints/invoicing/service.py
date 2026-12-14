@@ -546,4 +546,36 @@ def create_invoice(form, created_by: str | None = None) -> dict:
         out = out[0] if out else {}
     if not out or not out.get("id"):
         raise ValueError("No se pudo emitir la factura.")
+
+    # Al facturar con éxito, la cotización queda "convertida" (opción A).
+    quote_id = data.get("quotation_id")
+    out["quotation_id"] = quote_id
+    if quote_id:
+        out["quote_converted"] = _mark_quote_converted(quote_id, created_by)
     return out
+
+
+def _mark_quote_converted(quote_id: str, actor: str | None) -> bool:
+    """Marca la cotización como 'converted' tras facturarla (best-effort: nunca
+    rompe la emisión de la factura). Registra el cambio en el historial."""
+    try:
+        sb = get_service_client()
+        q = sb.table("quotations").select("status").eq("id", quote_id).single().execute().data
+        old = (q.get("status") or "").strip().lower() if q else ""
+        if old in ("converted", "void", "cancelled"):
+            return False  # ya cerrada; no la tocamos
+        now = _now_iso()
+        sb.table("quotations").update({"status": "converted", "updated_at": now}).eq("id", quote_id).execute()
+        try:
+            sb.table("quotation_status_history").insert({
+                "quotation_id": quote_id,
+                "old_status": old or None,
+                "new_status": "converted",
+                "changed_by": actor,
+                "note": "Convertida al emitir factura",
+            }).execute()
+        except Exception:
+            pass
+        return True
+    except Exception:
+        return False
