@@ -70,4 +70,9 @@
 
 #avConfirmOk {
   color: #D93025;
-} 
+}
+
+/* Acción NO destructiva (p. ej. generar factura): verde */
+#avConfirmOk.is-ok {
+  color: #1e7e34;
+}

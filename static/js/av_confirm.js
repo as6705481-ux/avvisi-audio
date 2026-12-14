@@ -30,12 +30,15 @@
   let pendingForm = null;
   let lastFocusEl = null;
 
-  function openConfirm({ title, message, form, focusEl }) {
+  function openConfirm({ title, message, form, focusEl, okLabel, okClass }) {
     pendingForm = form;
     lastFocusEl = focusEl || null;
 
     titleEl.textContent = title || '¿Eliminar?';
     msgEl.textContent = message || 'Esta acción no se puede deshacer.';
+    btnOk.textContent = okLabel || 'Eliminar';
+    // permite cambiar el estilo del botón (p. ej. "is-ok" para acciones no destructivas)
+    btnOk.className = okClass || '';
 
     backdrop.classList.add('is-open');
     backdrop.setAttribute('aria-hidden', 'false');
@@ -64,6 +67,8 @@
     openConfirm({
       title: trigger.getAttribute('data-av-title') || '¿Eliminar?',
       message: trigger.getAttribute('data-av-message') || 'Esta acción no se puede deshacer.',
+      okLabel: trigger.getAttribute('data-av-ok'),
+      okClass: trigger.getAttribute('data-av-ok-class'),
       form,
       focusEl: trigger
     });
