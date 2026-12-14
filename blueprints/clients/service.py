@@ -26,11 +26,14 @@ def create_client(form: dict):
     if not any(address.values()):
         address = None
 
+    email = (form.get("email") or "").strip().lower() or None
+    tax_id = (form.get("tax_id") or "").strip() or None
+
     payload = {
         "name": (form.get("name") or "").strip(),
-        "tax_id": (form.get("tax_id") or "").strip(),
+        "tax_id": tax_id,
         "phone": (form.get("phone") or "").strip(),
-        "email": (form.get("email") or "").strip().lower(),
+        "email": email,
         "billing_address": address,
         "organization_id": (form.get("organization_id") or "").strip(),
         "is_eventual": bool(form.get("is_eventual")),
@@ -51,11 +54,14 @@ def update_client(client_id: str, form: dict):
     if not any(address.values()):
         address = None
         
+    email = (form.get("email") or "").strip().lower() or None
+    tax_id = (form.get("tax_id") or "").strip() or None
+
     payload = {
         "name": (form.get("name") or "").strip(),
-        "tax_id": (form.get("tax_id") or "").strip(),
+        "tax_id": tax_id,
         "phone": (form.get("phone") or "").strip(),
-        "email": (form.get("email") or "").strip().lower(),
+        "email": email,
         "billing_address": address,
         "organization_id": (form.get("organization_id") or "").strip(),
         "is_eventual": bool(form.get("is_eventual")),
