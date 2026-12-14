@@ -8,7 +8,7 @@ from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
-from .service import create_client, delete_client, get_client, list_clients, update_client
+from .service import client_changes, create_client, delete_client, get_client, list_clients, update_client
 
 
 @bp.get("/")
@@ -47,8 +47,21 @@ def client_edit_get(client_id: str):
 @role_required("admin", "sales")
 def client_edit_post(client_id: str):
     try:
-        update_client(client_id, request.form)
-        log_action("Clientes", "Editar", summary=f"Editó el cliente «{request.form.get('name') or '—'}».", entity="cliente", entity_id=client_id)
+        before = get_client(client_id)
+        after = update_client(client_id, request.form) or get_client(client_id)
+        changes = client_changes(before, after)
+        fields = ", ".join(change["field"] for change in changes)
+        client_name = after.get("name") or request.form.get("name") or "—"
+        summary = (
+            f"Editó el cliente «{client_name}». Campos: {fields}."
+            if changes
+            else f"Guardó el cliente «{client_name}» sin cambios."
+        )
+        log_action(
+            "Clientes", "Editar", summary=summary,
+            entity="cliente", entity_id=client_id,
+            details={"changes": changes},
+        )
         flash("Cliente actualizado.", "success")
     except Exception as e:
         flash_exception("No se pudo actualizar", e)

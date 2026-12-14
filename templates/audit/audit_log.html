@@ -81,7 +81,19 @@
         </td>
         <td><span class="av-badge role">{{ r.module }}</span></td>
         <td>{{ r.action }}</td>
-        <td>{{ r.summary or '—' }}</td>
+        <td>
+          <div>{{ r.summary or '—' }}</div>
+          {% set changes = (r.details or {}).get('changes', []) %}
+          {% if changes %}
+          <div class="aud-changes">
+            {% for change in changes %}
+            <span class="aud-change" title="{{ change.before if change.before not in (none, '') else 'Sin dato' }} → {{ change.after if change.after not in (none, '') else 'Sin dato' }}">
+              {{ change.field }}
+            </span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </td>
       </tr>
       {% else %}
       <tr><td colspan="6" class="text-center text-muted py-4">No hay registros para los filtros seleccionados.</td></tr>
@@ -97,6 +109,9 @@
   .aud-field label { font-size:11px; font-weight:700; color:#6b7280; }
   .aud-field input, .aud-field select { min-width:150px; }
   .aud-actions-btn { margin-left:auto; }
+  .aud-changes { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .aud-change { display:inline-flex; align-items:center; padding:3px 8px; border-radius:999px;
+    background:#fff1e8; color:#a94100; border:1px solid #ffd5bb; font-size:10.5px; font-weight:700; cursor:help; }
 </style>
 
 {% endblock %}
