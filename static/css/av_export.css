@@ -1,0 +1,120 @@
+.av-export-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.av-export-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid #d6dbe5;
+  border-radius: 12px;
+  background: #fff;
+  color: #263248;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+}
+
+.av-export-btn i { font-size: 18px; }
+.av-export-btn.dropdown-toggle::after { display: none; }
+
+.av-export-btn:hover {
+  color: #172033;
+  border-color: #aeb7c7;
+  background: #fbfcfe;
+  box-shadow: 0 5px 14px rgba(15, 23, 42, .08);
+  transform: translateY(-1px);
+}
+
+.av-export-btn--primary {
+  min-width: 138px;
+  border-color: #e65a00;
+  background: #e65a00;
+  color: #fff;
+  box-shadow: 0 5px 12px rgba(230, 90, 0, .20);
+}
+
+.av-export-btn--primary:hover,
+.av-export-btn--primary:focus,
+.av-export-btn--primary.show {
+  border-color: #c94e00;
+  background: #c94e00;
+  color: #fff;
+}
+
+.av-export-chevron {
+  margin-left: 5px;
+  font-size: 12px !important;
+  transition: transform .18s ease;
+}
+
+.av-export-btn.show .av-export-chevron { transform: rotate(180deg); }
+
+.av-export-menu {
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  margin-top: 9px !important;
+  padding: 10px;
+  border: 1px solid #e1e5ec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, .14);
+}
+
+.av-export-option {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 12px;
+  border-radius: 11px;
+  color: #182238;
+  text-decoration: none;
+  white-space: normal;
+  transition: background .16s ease, color .16s ease;
+}
+
+.av-export-option:hover,
+.av-export-option:focus {
+  color: #b94700;
+  background: #fff4ed;
+}
+
+.av-export-option > i {
+  margin-top: 1px;
+  color: #e65a00;
+  font-size: 20px;
+}
+
+.av-export-option-title {
+  display: block;
+  margin-bottom: 4px;
+  color: #182238;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.av-export-option-desc {
+  display: block;
+  color: #687386;
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.35;
+}
+
+@media (max-width: 576px) {
+  .av-export-actions { width: 100%; gap: 8px; }
+  .av-export-actions > .av-export-btn,
+  .av-export-actions > .dropdown { flex: 1 1 0; }
+  .av-export-actions .dropdown > .av-export-btn { width: 100%; }
+  .av-export-btn { min-height: 46px; padding-inline: 12px; }
+  .av-export-menu { width: min(320px, calc(100vw - 24px)); }
+}

@@ -1,6 +1,7 @@
 <!-- templates/audit/audit_log.html -->
 {% extends "layout.html" %}
 {% from "components/av_table.html" import av_table %}
+{% from "components/export_actions.html" import export_actions %}
 {% block title %}Auditoría — Bitácora{% endblock %}
 {% block content %}
 
@@ -9,10 +10,7 @@
     <h5 class="mb-0 fw-bold text-dark">
       <i class="bi bi-clipboard-check me-2" style="color:#e65a00;"></i>Auditoría — Bitácora
     </h5>
-    <a href="{{ url_for('audit.audit_print', desde=desde, hasta=hasta, user_id=sel_user or '', module=sel_module or '', action=sel_action or '') }}"
-       target="_blank" class="btn btn-primary">
-      <i class="fas fa-print"></i> Imprimir / PDF
-    </a>
+    {{ export_actions(url_for('audit.audit_print', desde=desde, hasta=hasta, user_id=sel_user or '', module=sel_module or '', action=sel_action or '')) }}
   </div>
 
   <!-- Filtros -->
@@ -62,6 +60,7 @@
       <tr>
         <th data-type="text">Fecha y hora <span class="icon-arrow">&UpArrow;</span></th>
         <th data-type="text">Usuario <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">IP <span class="icon-arrow">&UpArrow;</span></th>
         <th data-type="text">Módulo <span class="icon-arrow">&UpArrow;</span></th>
         <th data-type="text">Acción <span class="icon-arrow">&UpArrow;</span></th>
         <th data-type="text">Detalle <span class="icon-arrow">&UpArrow;</span></th>
@@ -71,18 +70,21 @@
       {% for r in rows %}
       <tr>
         <td data-sort="{{ r.created_at }}" style="white-space:nowrap;font-variant-numeric:tabular-nums;">
-          {{ r.created_at[:16]|replace('T', ' ') }}
+          {{ r.created_at|ampm }}
         </td>
         <td>
           {{ r.user_name or '—' }}
           {% if r.user_role %}<span class="text-muted" style="font-size:11px;"> · {{ USER_ROLE_ES.get(r.user_role, r.user_role) }}</span>{% endif %}
+        </td>
+        <td style="white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;">
+          {{ r.ip_address or '—' }}
         </td>
         <td><span class="av-badge role">{{ r.module }}</span></td>
         <td>{{ r.action }}</td>
         <td>{{ r.summary or '—' }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="5" class="text-center text-muted py-4">No hay registros para los filtros seleccionados.</td></tr>
+      <tr><td colspan="6" class="text-center text-muted py-4">No hay registros para los filtros seleccionados.</td></tr>
       {% endfor %}
     </tbody>
   {% endcall %}

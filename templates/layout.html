@@ -20,6 +20,7 @@
     <!-- App CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/av_table.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/av_confirm.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/av_export.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ios_ui.css') }}">
 
     <style>
@@ -157,42 +158,140 @@
             top: 0;
             left: 220px;
             width: calc(100% - 220px);
-            height: 50px;
-            background: #000;
+            height: 64px;
+            background: rgba(255,255,255,.96);
+            border-bottom: 1px solid #e6e9ef;
+            box-shadow: 0 1px 8px rgba(15,23,42,.05);
+            backdrop-filter: blur(14px);
             display: flex;
             align-items: center;
-            padding: 0 20px;
+            gap: 12px;
+            padding: 0 22px;
             z-index: 999;
         }
+        .topbar-context {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .topbar-context-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            flex: 0 0 36px;
+            color: #d85100;
+            background: #fff1e8;
+            font-size: 17px;
+        }
+        .topbar-context-copy { min-width: 0; line-height: 1.15; }
+        .topbar-eyebrow {
+            display: block;
+            color: #8a93a3;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .75px;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
         .topbar-title {
-            color: rgba(255,255,255,.5);
+            display: block;
+            color: #172033;
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .topbar-divider {
+            width: 1px;
+            height: 28px;
+            background: #e5e7eb;
+            flex: 0 0 1px;
+        }
+        .topbar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+            min-width: 0;
+            padding: 5px 8px 5px 6px;
+            border: 1px solid #e6e9ef;
+            border-radius: 14px;
+            background: #f8f9fb;
+        }
+        .topbar-avatar {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            flex: 0 0 38px;
+            background: linear-gradient(145deg, #111, #2d2d2d);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(0,0,0,.18);
+        }
+        .topbar-status-dot {
+            position: absolute;
+            right: -2px;
+            bottom: -2px;
+            width: 10px;
+            height: 10px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        .topbar-user-copy { min-width: 0; line-height: 1.2; }
+        .topbar-user-name {
+            display: block;
+            max-width: 180px;
+            color: #172033;
             font-size: 13px;
-            font-weight: 500;
-            letter-spacing: .3px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .topbar-user-role {
+            display: block;
+            color: #7b8494;
+            font-size: 10.5px;
+            font-weight: 600;
         }
         .btn-back {
-            background: transparent;
-            border: none;
-            color: rgba(255,255,255,.75);
+            background: #f7f8fa;
+            border: 1px solid #e5e7eb;
+            color: #475569;
             font-size: 13.5px;
-            font-weight: 500;
+            font-weight: 650;
             cursor: pointer;
             display: flex;
             align-items: center;
             gap: 7px;
-            padding: 6px 14px 6px 8px;
-            border-radius: 20px;
-            transition: background .18s, color .18s;
+            padding: 7px 12px 7px 9px;
+            border-radius: 11px;
+            transition: background .18s, color .18s, border-color .18s, transform .18s;
         }
-        .btn-back i { font-size: 20px; }
-        .btn-back:hover { background: rgba(255,255,255,.12); color: #fff; }
+        .btn-back i { font-size: 18px; color: #e65a00; }
+        .btn-back:hover {
+            background: #fff3eb;
+            border-color: #ffc8a8;
+            color: #c54d00;
+            transform: translateX(-2px);
+        }
 
         /* ── Main content ────────────────────────────────────────── */
         .main-content {
             margin-left: 220px;
-            margin-top: 50px;
+            margin-top: 64px;
             padding: 20px;
-            min-height: calc(100vh - 50px);
+            min-height: calc(100vh - 64px);
         }
 
         /* ── Flash toasts ────────────────────────────────────────── */
@@ -242,7 +341,7 @@
             justify-content: center;
             background: transparent;
             border: none;
-            color: rgba(255,255,255,.85);
+            color: #334155;
             font-size: 23px;
             line-height: 1;
             padding: 5px 12px 5px 4px;
@@ -251,7 +350,7 @@
             border-radius: 8px;
             transition: background .18s, color .18s;
         }
-        .btn-menu:hover { background: rgba(255,255,255,.12); color: #fff; }
+        .btn-menu:hover { background: #eef1f5; color: #0f172a; }
 
         /* Fondo oscuro detrás del sidebar abierto */
         .sidebar-backdrop {
@@ -277,8 +376,13 @@
             }
             .sidebar.show { transform: translateX(0); }
 
-            .topbar { left: 0; width: 100%; }
+            .topbar { left: 0; width: 100%; padding: 0 12px; gap: 8px; }
             .main-content { margin-left: 0; padding: 14px 12px; }
+            .topbar-context-icon { display: none; }
+            .topbar-user { padding: 4px; border: 0; background: transparent; }
+            .topbar-user-copy { display: none; }
+            .topbar-avatar { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; }
+            .topbar-divider { height: 24px; }
 
             /* Formularios en móvil: objetivos táctiles cómodos.
                El font-size de 16px evita que iOS haga zoom automático
@@ -306,7 +410,11 @@
             .main-content { padding: 12px 10px; }
             h1 { font-size: 1.4rem; }
             table { font-size: 13px; }
-            .flash-wrap { top: 58px; right: 8px; width: calc(100vw - 16px); }
+            .flash-wrap { top: 72px; right: 8px; width: calc(100vw - 16px); }
+            .btn-back { padding: 7px 9px; }
+            .btn-back span { display: none; }
+            .topbar-eyebrow { display: none; }
+            .topbar-title { max-width: 38vw; font-size: 13px; }
         }
     </style>
 </head>
@@ -446,6 +554,22 @@
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- ══════════════ TOP BAR ══════════════ -->
+    {% set section_meta = {
+        'dashboard':   ('Panel de control', 'bi-speedometer2'),
+        'quotations':  ('Cotizaciones', 'bi-file-earmark-text'),
+        'clients':     ('Clientes', 'bi-people'),
+        'contacts':    ('Contactos', 'bi-person-lines-fill'),
+        'events':      ('Eventos', 'bi-calendar-event'),
+        'items':       ('Productos', 'bi-box-seam'),
+        'suppliers':   ('Proveedores', 'bi-truck'),
+        'import_quotes': ('Importar cotizaciones', 'bi-cloud-arrow-up'),
+        'payroll':     ('Planilla', 'bi-cash-coin'),
+        'finance':     ('Finanzas', 'bi-wallet2'),
+        'invoicing':   ('Facturaci&oacute;n', 'bi-receipt'),
+        'audit':       ('Auditor&iacute;a', 'bi-clipboard-check'),
+        'users':       ('Usuarios', 'bi-shield-person')
+    } %}
+    {% set current_section = section_meta.get(request.blueprint, ('Avvisi Audio', 'bi-grid')) %}
     <div class="topbar" id="topbar">
         <button class="btn-menu" id="sidebarToggle" type="button"
                 aria-label="Abrir menú" aria-expanded="false" aria-controls="sidebar">
@@ -453,13 +577,32 @@
         </button>
 
         {% if request.endpoint != 'dashboard.dashboard' %}
-        <button class="btn-back" onclick="history.back()">
-            <i class="bi bi-arrow-left-circle-fill"></i>
+        <button class="btn-back" type="button" onclick="history.back()" aria-label="Volver a la pagina anterior">
+            <i class="bi bi-arrow-left"></i>
             <span>Volver</span>
         </button>
-        {% else %}
-        <span class="topbar-title">Panel de control</span>
         {% endif %}
+
+        {% if request.endpoint != 'dashboard.dashboard' %}<span class="topbar-divider" aria-hidden="true"></span>{% endif %}
+
+        <div class="topbar-context">
+            <span class="topbar-context-icon" aria-hidden="true"><i class="bi {{ current_section[1] }}"></i></span>
+            <div class="topbar-context-copy">
+                <span class="topbar-eyebrow">Est&aacute;s en</span>
+                <span class="topbar-title">{{ current_section[0] | safe }}</span>
+            </div>
+        </div>
+
+        <div class="topbar-user" aria-label="Usuario actual: {{ user.name }}">
+            <div class="topbar-avatar" aria-hidden="true">
+                {{ (user.name or 'U')[:1] }}
+                <span class="topbar-status-dot"></span>
+            </div>
+            <div class="topbar-user-copy">
+                <span class="topbar-user-name">{{ user.name }}</span>
+                <span class="topbar-user-role">{{ USER_ROLE_ES.get(user.role, user.role) }} &middot; Sesi&oacute;n activa</span>
+            </div>
+        </div>
     </div>
 
     <!-- ══════════════ FLASH TOASTS ══════════════ -->

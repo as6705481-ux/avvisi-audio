@@ -1,16 +1,18 @@
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 
 from flask import render_template, request
 
 from blueprints.audit import bp
+from config import Settings
 from services.audit import ACTIONS, MODULES, audit_users, list_audit
 from services.session_user import role_required
+from utils.dates import tzinfo
 
 
 def _filters():
-    hoy = date.today()
+    hoy = datetime.now(tzinfo(Settings().tz_default)).date()
     desde = (request.args.get("desde") or "").strip() or (hoy - timedelta(days=30)).isoformat()
     hasta = (request.args.get("hasta") or "").strip() or hoy.isoformat()
     user_id = (request.args.get("user_id") or "").strip() or None

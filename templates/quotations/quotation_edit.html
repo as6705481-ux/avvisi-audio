@@ -1,5 +1,6 @@
 <!-- # templates/quotations/quotation_edit.html -->
 {% extends "layout.html" %}
+{% from "components/export_actions.html" import export_actions %}
 {% block content %}
 <style>
 /* ── Líneas de cotización ─────────────────────────────────────── */
@@ -103,10 +104,7 @@
           <i class="bi bi-calendar-event"></i> Ver/editar evento
         </a>
       {% endif %}
-      <a href="{{ url_for('quotations.quotation_print', quote_id=q.id) }}"
-         target="_blank" class="btn btn-outline-secondary ios-btn">
-        <i class="bi bi-printer"></i> Imprimir / PDF
-      </a>
+      {{ export_actions(url_for('quotations.quotation_print', quote_id=q.id)) }}
       <form action="{{ url_for('quotations.quotation_duplicate', quote_id=q.id) }}" method="POST" class="d-inline">
         <button type="submit" class="btn btn-outline-success ios-btn"
           data-av-confirm

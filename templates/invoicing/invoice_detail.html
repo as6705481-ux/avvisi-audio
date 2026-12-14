@@ -1,5 +1,6 @@
 <!-- templates/invoicing/invoice_detail.html -->
 {% extends "layout.html" %}
+{% from "components/export_actions.html" import export_actions %}
 {% block title %}Factura {{ inv.numero_completo }}{% endblock %}
 {% block content %}
 
@@ -11,9 +12,7 @@
     </h5>
     <div class="d-flex gap-2">
       <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-outline-secondary btn-sm">Volver</a>
-      <a href="{{ url_for('invoicing.invoice_print', invoice_id=inv.id) }}" target="_blank" class="btn btn-primary btn-sm">
-        <i class="fas fa-print"></i> Imprimir / PDF
-      </a>
+      {{ export_actions(url_for('invoicing.invoice_print', invoice_id=inv.id)) }}
       {% if inv.estado != 'anulada' %}
       <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#anularBox">
         <i class="fas fa-ban"></i> Anular

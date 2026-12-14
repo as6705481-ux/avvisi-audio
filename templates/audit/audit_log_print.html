@@ -32,20 +32,21 @@
     </div>
     <table>
       <thead>
-        <tr><th style="width:120px;">Fecha y hora</th><th>Usuario</th><th>Rol</th><th>Módulo</th><th>Acción</th><th>Detalle</th></tr>
+        <tr><th style="width:120px;">Fecha y hora</th><th>Usuario</th><th>Rol</th><th>IP</th><th>Módulo</th><th>Acción</th><th>Detalle</th></tr>
       </thead>
       <tbody>
         {% for r in rows %}
         <tr>
-          <td style="white-space:nowrap;">{{ r.created_at[:16]|replace('T', ' ') }}</td>
+          <td style="white-space:nowrap;">{{ r.created_at|ampm }}</td>
           <td>{{ r.user_name or '—' }}</td>
           <td>{{ r.user_role or '—' }}</td>
+          <td style="white-space:nowrap;font-family:monospace;">{{ r.ip_address or '—' }}</td>
           <td>{{ r.module }}</td>
           <td>{{ r.action }}</td>
           <td>{{ r.summary or '—' }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="6" style="text-align:center;color:#888;padding:16px;">Sin registros.</td></tr>
+        <tr><td colspan="7" style="text-align:center;color:#888;padding:16px;">Sin registros.</td></tr>
         {% endfor %}
       </tbody>
     </table>

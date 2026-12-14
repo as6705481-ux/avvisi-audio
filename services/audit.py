@@ -2,9 +2,15 @@
 """Bitácora de auditoría: registro central de acciones de los usuarios."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+from ipaddress import ip_address
 from typing import Any
 
+import pytz
+
+from config import Settings
 from extensions.supabase import get_service_client
+from utils.dates import tzinfo
 
 # Catálogos para los filtros (se combinan con lo que exista en la BD).
 MODULES = [
@@ -17,6 +23,39 @@ ACTIONS = [
     "Emitir factura", "Anular", "Cambiar estado", "Duplicar",
     "Importar", "Restaurar", "Configurar",
 ]
+
+_AUDIT_TZ = tzinfo(Settings().tz_default)
+
+
+def _local_day_start_utc(value: str, day_offset: int = 0) -> str:
+    """Convierte el inicio de un dia local a su instante equivalente en UTC."""
+    local_day = datetime.strptime(value, "%Y-%m-%d") + timedelta(days=day_offset)
+    return _AUDIT_TZ.localize(local_day).astimezone(pytz.UTC).isoformat()
+
+
+def _request_ip() -> str | None:
+    """Obtiene una IP valida del cliente durante una peticion HTTP."""
+    try:
+        from flask import has_request_context, request
+
+        if not has_request_context():
+            return None
+
+        candidates: list[str] = []
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            candidates.extend(part.strip() for part in forwarded.split(","))
+        if request.remote_addr:
+            candidates.append(request.remote_addr.strip())
+
+        for candidate in candidates:
+            try:
+                return str(ip_address(candidate))
+            except ValueError:
+                continue
+    except Exception:
+        pass
+    return None
 
 
 def log_action(
@@ -31,6 +70,9 @@ def log_action(
     try:
         from flask import session
 
+        audit_details = dict(details or {})
+        audit_details["ip_address"] = _request_ip()
+
         payload = {
             "user_id": session.get("user_id") or None,
             "user_name": session.get("user_name") or "—",
@@ -40,7 +82,7 @@ def log_action(
             "entity": entity,
             "entity_id": str(entity_id) if entity_id else None,
             "summary": summary,
-            "details": details,
+            "details": audit_details,
         }
         get_service_client().table("audit_log").insert(payload).execute()
     except Exception:
@@ -58,13 +100,13 @@ def list_audit(
 ) -> list[dict]:
     sb = get_service_client()
     q = sb.table("audit_log").select(
-        "id, created_at, user_name, user_role, module, action, entity, entity_id, summary"
+        "id, created_at, user_name, user_role, module, action, entity, entity_id, summary, details"
     ).order("created_at", desc=True).limit(limit)
 
     if desde:
-        q = q.gte("created_at", f"{desde}T00:00:00")
+        q = q.gte("created_at", _local_day_start_utc(desde))
     if hasta:
-        q = q.lte("created_at", f"{hasta}T23:59:59")
+        q = q.lt("created_at", _local_day_start_utc(hasta, day_offset=1))
     if user_id:
         q = q.eq("user_id", user_id)
     if module:
@@ -72,7 +114,11 @@ def list_audit(
     if action:
         q = q.eq("action", action)
 
-    return q.execute().data or []
+    rows = q.execute().data or []
+    for row in rows:
+        details = row.get("details")
+        row["ip_address"] = details.get("ip_address") if isinstance(details, dict) else None
+    return rows
 
 
 def audit_users() -> list[dict]:

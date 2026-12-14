@@ -1,6 +1,7 @@
 <!-- templates/invoicing/libro_ventas.html -->
 {% extends "layout.html" %}
 {% from "components/av_table.html" import av_table %}
+{% from "components/export_actions.html" import export_actions %}
 {% block title %}Libro de ventas{% endblock %}
 {% block content %}
 
@@ -11,9 +12,7 @@
     </h5>
     <div class="d-flex gap-2">
       <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-outline-secondary">Volver</a>
-      <a href="{{ url_for('invoicing.libro_print', desde=desde, hasta=hasta) }}" target="_blank" class="btn btn-primary">
-        <i class="fas fa-print"></i> Imprimir / PDF
-      </a>
+      {{ export_actions(url_for('invoicing.libro_print', desde=desde, hasta=hasta)) }}
     </div>
   </div>
 
