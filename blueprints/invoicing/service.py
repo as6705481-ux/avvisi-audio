@@ -137,6 +137,48 @@ def list_invoices(estado: str | None = None) -> dict:
     }
 
 
+def libro_ventas(desde: str | None = None, hasta: str | None = None) -> dict:
+    """Libro de ventas: facturas del período con desglose fiscal y totales."""
+    sb = get_service_client()
+    q = (
+        sb.table("fiscal_invoices")
+        .select(
+            "id, numero_completo, fecha_emision, cliente, estado, "
+            "importe_exento, importe_gravado_15, importe_gravado_18, isv_15, isv_18, total"
+        )
+        .order("correlativo")
+        .limit(5000)
+    )
+    if desde:
+        q = q.gte("fecha_emision", desde)
+    if hasta:
+        q = q.lte("fecha_emision", hasta)
+    rows = q.execute().data or []
+
+    tot = {
+        "exento": 0.0, "gravado_15": 0.0, "gravado_18": 0.0,
+        "isv_15": 0.0, "isv_18": 0.0, "total": 0.0, "count": 0, "anuladas": 0,
+    }
+    for r in rows:
+        r["cliente_nombre"] = (r.get("cliente") or {}).get("nombre") or "—"
+        r["cliente_rtn"] = (r.get("cliente") or {}).get("rtn") or "—"
+        for k in ("importe_exento", "importe_gravado_15", "importe_gravado_18", "isv_15", "isv_18", "total"):
+            r[k] = _to_float(r.get(k))
+        if r.get("estado") == "anulada":
+            tot["anuladas"] += 1
+            continue
+        tot["count"] += 1
+        tot["exento"] += r["importe_exento"]
+        tot["gravado_15"] += r["importe_gravado_15"]
+        tot["gravado_18"] += r["importe_gravado_18"]
+        tot["isv_15"] += r["isv_15"]
+        tot["isv_18"] += r["isv_18"]
+        tot["total"] += r["total"]
+    for k in ("exento", "gravado_15", "gravado_18", "isv_15", "isv_18", "total"):
+        tot[k] = _r2(tot[k])
+    return {"rows": rows, "tot": tot}
+
+
 def get_invoice(invoice_id: str) -> dict:
     sb = get_service_client()
     row = (

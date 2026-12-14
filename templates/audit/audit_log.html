@@ -1,0 +1,100 @@
+<!-- templates/audit/audit_log.html -->
+{% extends "layout.html" %}
+{% from "components/av_table.html" import av_table %}
+{% block title %}Auditoría — Bitácora{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0 fw-bold text-dark">
+      <i class="bi bi-clipboard-check me-2" style="color:#e65a00;"></i>Auditoría — Bitácora
+    </h5>
+    <a href="{{ url_for('audit.audit_print', desde=desde, hasta=hasta, user_id=sel_user or '', module=sel_module or '', action=sel_action or '') }}"
+       target="_blank" class="btn btn-primary">
+      <i class="fas fa-print"></i> Imprimir / PDF
+    </a>
+  </div>
+
+  <!-- Filtros -->
+  <form method="GET" class="aud-filter mb-3">
+    <div class="aud-field">
+      <label>Desde</label>
+      <input type="date" name="desde" value="{{ desde }}" class="form-control">
+    </div>
+    <div class="aud-field">
+      <label>Hasta</label>
+      <input type="date" name="hasta" value="{{ hasta }}" class="form-control">
+    </div>
+    <div class="aud-field">
+      <label>Usuario</label>
+      <select name="user_id" class="form-select">
+        <option value="">Todos los usuarios</option>
+        {% for u in users %}
+        <option value="{{ u.id }}" {{ 'selected' if u.id == sel_user }}>{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="aud-field">
+      <label>Módulo</label>
+      <select name="module" class="form-select">
+        <option value="">Todos los módulos</option>
+        {% for m in modules %}
+        <option value="{{ m }}" {{ 'selected' if m == sel_module }}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="aud-field">
+      <label>Acción</label>
+      <select name="action" class="form-select">
+        <option value="">Todas las acciones</option>
+        {% for a in actions %}
+        <option value="{{ a }}" {{ 'selected' if a == sel_action }}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="aud-actions-btn">
+      <button class="btn btn-dark" type="submit"><i class="fas fa-filter"></i> Filtrar</button>
+    </div>
+  </form>
+
+  {% call av_table('audit_table', 'Bitácora', rows|length ~ ' registros', 'Buscar en la bitácora…', false) %}
+    <thead>
+      <tr>
+        <th data-type="text">Fecha y hora <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Usuario <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Módulo <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Acción <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Detalle <span class="icon-arrow">&UpArrow;</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td data-sort="{{ r.created_at }}" style="white-space:nowrap;font-variant-numeric:tabular-nums;">
+          {{ r.created_at[:16]|replace('T', ' ') }}
+        </td>
+        <td>
+          {{ r.user_name or '—' }}
+          {% if r.user_role %}<span class="text-muted" style="font-size:11px;"> · {{ USER_ROLE_ES.get(r.user_role, r.user_role) }}</span>{% endif %}
+        </td>
+        <td><span class="av-badge role">{{ r.module }}</span></td>
+        <td>{{ r.action }}</td>
+        <td>{{ r.summary or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No hay registros para los filtros seleccionados.</td></tr>
+      {% endfor %}
+    </tbody>
+  {% endcall %}
+</div>
+
+<style>
+  .aud-filter { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; background:#fff;
+    border:1px solid #ececf1; border-radius:14px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .aud-field { display:flex; flex-direction:column; gap:3px; }
+  .aud-field label { font-size:11px; font-weight:700; color:#6b7280; }
+  .aud-field input, .aud-field select { min-width:150px; }
+  .aud-actions-btn { margin-left:auto; }
+</style>
+
+{% endblock %}

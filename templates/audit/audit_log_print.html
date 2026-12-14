@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bitácora de auditoría</title>
+<style>
+  body { font-family:Arial, Helvetica, sans-serif; color:#111; margin:0; padding:22px; background:#f1f1f4; font-size:11px; }
+  .sheet { max-width:1000px; margin:0 auto; background:#fff; padding:26px 30px; border:1px solid #d9d9e0; }
+  .no-print { max-width:1000px; margin:0 auto 12px; text-align:right; }
+  .no-print button { font:600 13px Arial; padding:8px 16px; border-radius:8px; border:1px solid #e65a00; background:#e65a00; color:#fff; cursor:pointer; }
+  h1 { font-size:17px; margin:0 0 2px; }
+  .meta { color:#555; font-size:11px; margin-bottom:12px; }
+  .meta b { color:#222; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:#333; color:#fff; font-size:9.5px; text-transform:uppercase; letter-spacing:.3px; padding:6px 7px; text-align:left; }
+  td { padding:5px 7px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  tr:nth-child(even) td { background:#fafafa; }
+  .foot { margin-top:12px; font-size:10px; color:#666; display:flex; justify-content:space-between; }
+  @media print { body { background:#fff; padding:0; } .no-print { display:none; } .sheet { border:0; max-width:100%; } }
+</style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+  <div class="sheet">
+    <h1>Bitácora de auditoría</h1>
+    <div class="meta">
+      Período: <b>{{ desde }}</b> a <b>{{ hasta }}</b>
+      {% if sel_user_name %} · Usuario: <b>{{ sel_user_name }}</b>{% endif %}
+      {% if sel_module %} · Módulo: <b>{{ sel_module }}</b>{% endif %}
+      {% if sel_action %} · Acción: <b>{{ sel_action }}</b>{% endif %}
+      · Total: <b>{{ rows|length }}</b> registros
+    </div>
+    <table>
+      <thead>
+        <tr><th style="width:120px;">Fecha y hora</th><th>Usuario</th><th>Rol</th><th>Módulo</th><th>Acción</th><th>Detalle</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td style="white-space:nowrap;">{{ r.created_at[:16]|replace('T', ' ') }}</td>
+          <td>{{ r.user_name or '—' }}</td>
+          <td>{{ r.user_role or '—' }}</td>
+          <td>{{ r.module }}</td>
+          <td>{{ r.action }}</td>
+          <td>{{ r.summary or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;color:#888;padding:16px;">Sin registros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="foot">
+      <span>AVVISI AUDIOVISUALES — Bitácora de auditoría</span>
+      <span>Generado: {{ desde }} … {{ hasta }}</span>
+    </div>
+  </div>
+  <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 300); });</script>
+</body>
+</html>

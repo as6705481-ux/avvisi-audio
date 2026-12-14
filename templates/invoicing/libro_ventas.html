@@ -1,0 +1,82 @@
+<!-- templates/invoicing/libro_ventas.html -->
+{% extends "layout.html" %}
+{% from "components/av_table.html" import av_table %}
+{% block title %}Libro de ventas{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0 fw-bold text-dark">
+      <i class="bi bi-journal-text me-2" style="color:#e65a00;"></i>Libro de ventas
+    </h5>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('invoicing.invoices_list') }}" class="btn btn-outline-secondary">Volver</a>
+      <a href="{{ url_for('invoicing.libro_print', desde=desde, hasta=hasta) }}" target="_blank" class="btn btn-primary">
+        <i class="fas fa-print"></i> Imprimir / PDF
+      </a>
+    </div>
+  </div>
+
+  <form method="GET" class="aud-filter mb-3">
+    <div class="aud-field"><label>Desde</label><input type="date" name="desde" value="{{ desde }}" class="form-control"></div>
+    <div class="aud-field"><label>Hasta</label><input type="date" name="hasta" value="{{ hasta }}" class="form-control"></div>
+    <div class="aud-actions-btn"><button class="btn btn-dark" type="submit"><i class="fas fa-filter"></i> Filtrar</button></div>
+  </form>
+
+  {% call av_table('libro_table', 'Libro de ventas', desde ~ ' a ' ~ hasta, 'Buscar por número, cliente, RTN…', false) %}
+    <thead>
+      <tr>
+        <th data-type="text">Fecha <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Número <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Cliente <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">RTN <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Exento <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Grav. 15% <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Grav. 18% <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">ISV <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Total <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Estado <span class="icon-arrow">&UpArrow;</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr style="{{ 'opacity:.55;' if r.estado == 'anulada' }}">
+        <td data-sort="{{ r.fecha_emision }}" style="white-space:nowrap;">{{ r.fecha_emision }}</td>
+        <td style="font-variant-numeric:tabular-nums;">{{ r.numero_completo }}</td>
+        <td>{{ r.cliente_nombre }}</td>
+        <td>{{ r.cliente_rtn }}</td>
+        <td data-sort="{{ r.importe_exento }}">{{ '{:,.2f}'.format(r.importe_exento) }}</td>
+        <td data-sort="{{ r.importe_gravado_15 }}">{{ '{:,.2f}'.format(r.importe_gravado_15) }}</td>
+        <td data-sort="{{ r.importe_gravado_18 }}">{{ '{:,.2f}'.format(r.importe_gravado_18) }}</td>
+        <td data-sort="{{ r.isv_15 + r.isv_18 }}">{{ '{:,.2f}'.format(r.isv_15 + r.isv_18) }}</td>
+        <td data-sort="{{ r.total }}"><strong>{{ '{:,.2f}'.format(r.total) }}</strong></td>
+        <td>{% if r.estado == 'anulada' %}<span class="av-badge off">Anulada</span>{% else %}<span class="av-badge on">Emitida</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="text-center text-muted py-4">No hay facturas en este período.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr style="background:#f1f3f8;font-weight:800;border-top:2px solid #e65a00;">
+        <td colspan="4" style="text-align:right;">TOTALES (emitidas: {{ tot.count }}{% if tot.anuladas %} · anuladas: {{ tot.anuladas }}{% endif %})</td>
+        <td>{{ '{:,.2f}'.format(tot.exento) }}</td>
+        <td>{{ '{:,.2f}'.format(tot.gravado_15) }}</td>
+        <td>{{ '{:,.2f}'.format(tot.gravado_18) }}</td>
+        <td>{{ '{:,.2f}'.format(tot.isv_15 + tot.isv_18) }}</td>
+        <td>L {{ '{:,.2f}'.format(tot.total) }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  {% endcall %}
+</div>
+
+<style>
+  .aud-filter { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; background:#fff;
+    border:1px solid #ececf1; border-radius:14px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .aud-field { display:flex; flex-direction:column; gap:3px; }
+  .aud-field label { font-size:11px; font-weight:700; color:#6b7280; }
+  .aud-field input { min-width:150px; }
+  .aud-actions-btn { margin-left:auto; }
+</style>
+
+{% endblock %}

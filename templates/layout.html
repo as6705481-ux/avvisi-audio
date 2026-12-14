@@ -413,6 +413,14 @@
 
             {% if user.role in ('admin', 'developer') %}
             <li>
+                <a href="{{ url_for('audit.audit_list') }}">
+                    <i class="bi bi-clipboard-check"></i><span>Auditoría</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if user.role in ('admin', 'developer') %}
+            <li>
                 <a href="{{ url_for('users.users_list') }}">
                     <i class="bi bi-shield-person"></i><span>Usuarios</span>
                 </a>

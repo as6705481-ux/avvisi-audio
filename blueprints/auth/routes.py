@@ -51,6 +51,12 @@ def login_post():
 
         flash("Bienvenido 👋", "success")
 
+        try:
+            from services.audit import log_action
+            log_action("Acceso", "Iniciar sesión", summary=f"Inició sesión: {email}")
+        except Exception:
+            pass
+
         # Redirigir según rol
         role = session["user_role"]
 

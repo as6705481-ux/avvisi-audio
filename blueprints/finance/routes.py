@@ -5,6 +5,7 @@ from datetime import date
 from flask import flash, redirect, render_template, request, session, url_for
 
 from blueprints.finance import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -47,7 +48,8 @@ def finance_list():
 @role_required(*FINANCE_ROLES)
 def finance_create():
     try:
-        create_movement(request.form, created_by=session.get("user_id"))
+        mid = create_movement(request.form, created_by=session.get("user_id"))
+        log_action("Finanzas", "Crear", summary="Registró un movimiento.", entity="movimiento", entity_id=mid)
         flash("Movimiento registrado.", "success")
     except Exception as e:
         flash_exception("No se pudo registrar el movimiento", e)
@@ -77,6 +79,7 @@ def finance_edit_get(movement_id: str):
 def finance_edit_post(movement_id: str):
     try:
         update_movement(movement_id, request.form)
+        log_action("Finanzas", "Editar", summary="Editó un movimiento.", entity="movimiento", entity_id=movement_id)
         flash("Movimiento actualizado.", "success")
         return redirect(url_for("finance.finance_list"))
     except Exception as e:
@@ -89,6 +92,7 @@ def finance_edit_post(movement_id: str):
 def finance_delete(movement_id: str):
     try:
         delete_movement(movement_id)
+        log_action("Finanzas", "Eliminar", summary="Eliminó un movimiento.", entity="movimiento", entity_id=movement_id)
         flash("Movimiento eliminado.", "success")
     except Exception as e:
         flash_exception("No se pudo eliminar el movimiento", e)

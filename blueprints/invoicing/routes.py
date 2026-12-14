@@ -5,6 +5,7 @@ from datetime import date
 from flask import flash, redirect, render_template, request, session, url_for
 
 from blueprints.invoicing import bp
+from services.audit import log_action
 from services.flash_errors import flash_exception
 from services.session_user import role_required
 
@@ -14,6 +15,7 @@ from .service import (
     get_active_cai,
     get_emisor,
     get_invoice,
+    libro_ventas,
     list_cais,
     list_clients_for_select,
     list_invoices,
@@ -84,6 +86,11 @@ def invoice_preview_post():
 def invoice_new_post():
     try:
         out = create_invoice(request.form, created_by=session.get("user_id"))
+        log_action(
+            "Facturación", "Emitir factura",
+            summary=f"Factura {out.get('numero_completo')} emitida.",
+            entity="factura", entity_id=out.get("id"),
+        )
         flash(f"Factura {out.get('numero_completo')} emitida.", "success")
         return redirect(url_for("invoicing.invoice_detail", invoice_id=out["id"]))
     except Exception as e:
@@ -117,11 +124,43 @@ def invoice_print(invoice_id: str):
 @role_required(*INVOICE_ROLES)
 def invoice_anular(invoice_id: str):
     try:
-        anular_invoice(invoice_id, request.form.get("motivo"))
+        motivo = request.form.get("motivo")
+        anular_invoice(invoice_id, motivo)
+        log_action(
+            "Facturación", "Anular",
+            summary=f"Factura anulada. Motivo: {motivo or '—'}",
+            entity="factura", entity_id=invoice_id,
+        )
         flash("Factura anulada.", "success")
     except Exception as e:
         flash_exception("No se pudo anular la factura", e)
     return redirect(url_for("invoicing.invoice_detail", invoice_id=invoice_id))
+
+
+# ---- Libro de ventas ----
+def _libro_range():
+    from datetime import timedelta
+    hoy = date.today()
+    desde = (request.args.get("desde") or "").strip() or hoy.replace(day=1).isoformat()
+    hasta = (request.args.get("hasta") or "").strip() or hoy.isoformat()
+    return desde, hasta
+
+
+@bp.get("/libro")
+@role_required(*INVOICE_ROLES)
+def libro_get():
+    desde, hasta = _libro_range()
+    data = libro_ventas(desde, hasta)
+    return render_template("invoicing/libro_ventas.html", desde=desde, hasta=hasta, **data)
+
+
+@bp.get("/libro/imprimir")
+@role_required(*INVOICE_ROLES)
+def libro_print():
+    desde, hasta = _libro_range()
+    data = libro_ventas(desde, hasta)
+    return render_template("invoicing/libro_ventas_print.html", desde=desde, hasta=hasta,
+                           emisor=get_emisor(), **data)
 
 
 # ---- Configuración (emisor + CAI) ----
@@ -140,6 +179,7 @@ def config_get():
 def config_emisor_post():
     try:
         update_emisor(request.form)
+        log_action("Facturación", "Configurar", summary="Actualizó los datos del emisor.", entity="emisor")
         flash("Datos del emisor actualizados.", "success")
     except Exception as e:
         flash_exception("No se pudieron actualizar los datos del emisor", e)

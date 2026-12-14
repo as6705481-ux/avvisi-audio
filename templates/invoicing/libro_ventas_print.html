@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Libro de ventas {{ desde }} a {{ hasta }}</title>
+<style>
+  body { font-family:Arial, Helvetica, sans-serif; color:#111; margin:0; padding:22px; background:#f1f1f4; font-size:10.5px; }
+  .sheet { max-width:1040px; margin:0 auto; background:#fff; padding:26px 30px; border:1px solid #d9d9e0; }
+  .no-print { max-width:1040px; margin:0 auto 12px; text-align:right; }
+  .no-print button { font:600 13px Arial; padding:8px 16px; border-radius:8px; border:1px solid #e65a00; background:#e65a00; color:#fff; cursor:pointer; }
+  h1 { font-size:17px; margin:0; }
+  .meta { color:#555; font-size:11px; margin:2px 0 12px; }
+  .meta b { color:#222; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:#333; color:#fff; font-size:9px; text-transform:uppercase; padding:6px; text-align:left; }
+  th.r, td.r { text-align:right; }
+  td { padding:4px 6px; border-bottom:1px solid #e5e7eb; font-variant-numeric:tabular-nums; }
+  tr:nth-child(even) td { background:#fafafa; }
+  tfoot td { background:#f1f3f8; font-weight:800; border-top:2px solid #333; }
+  .anulada td { opacity:.55; }
+  @media print { body { background:#fff; padding:0; } .no-print { display:none; } .sheet { border:0; max-width:100%; } @page { size:landscape; margin:10mm; } }
+</style>
+</head>
+<body>
+  <div class="no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+  <div class="sheet">
+    <h1>Libro de ventas</h1>
+    <div class="meta">
+      <b>{{ emisor.razon_social }}</b> · RTN {{ emisor.rtn }}<br>
+      Período: <b>{{ desde }}</b> a <b>{{ hasta }}</b> · Emitidas: <b>{{ tot.count }}</b>{% if tot.anuladas %} · Anuladas: <b>{{ tot.anuladas }}</b>{% endif %}
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Número</th><th>Cliente</th><th>RTN</th>
+          <th class="r">Exento</th><th class="r">Grav. 15%</th><th class="r">Grav. 18%</th>
+          <th class="r">ISV 15%</th><th class="r">ISV 18%</th><th class="r">Total</th><th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="{{ 'anulada' if r.estado == 'anulada' }}">
+          <td>{{ r.fecha_emision }}</td>
+          <td>{{ r.numero_completo }}</td>
+          <td>{{ r.cliente_nombre }}</td>
+          <td>{{ r.cliente_rtn }}</td>
+          <td class="r">{{ '{:,.2f}'.format(r.importe_exento) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(r.importe_gravado_15) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(r.importe_gravado_18) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(r.isv_15) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(r.isv_18) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(r.total) }}</td>
+          <td>{{ 'Anulada' if r.estado == 'anulada' else 'Emitida' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="11" style="text-align:center;color:#888;padding:16px;">Sin facturas en el período.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" class="r">TOTALES</td>
+          <td class="r">{{ '{:,.2f}'.format(tot.exento) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(tot.gravado_15) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(tot.gravado_18) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(tot.isv_15) }}</td>
+          <td class="r">{{ '{:,.2f}'.format(tot.isv_18) }}</td>
+          <td class="r">L {{ '{:,.2f}'.format(tot.total) }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 300); });</script>
+</body>
+</html>
