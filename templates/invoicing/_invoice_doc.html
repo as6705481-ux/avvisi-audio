@@ -30,6 +30,10 @@
     padding:2px 10px; border-radius:3px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .fi-copytag.original { background:var(--orange); color:#fff; }
   .fi-copytag.copia { background:var(--navy); color:#fff; }
+  .fi-anulada-stamp { margin-top:6px; border:2px solid #d62828; color:#d62828; border-radius:4px;
+    padding:3px 10px; font-size:10pt; font-weight:900; letter-spacing:2px; text-align:center;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .fi-anulada-stamp span { display:block; font-size:7pt; font-weight:600; letter-spacing:.5px; }
 
   /* Franja fiscal (CAI) */
   .fi-fiscal { background:var(--navy); color:#fff; padding:8px 40px; display:flex; flex-wrap:wrap; gap:4px 26px; font-size:7.8pt; }
@@ -125,6 +129,9 @@
         {% if copia is defined and copia %}
         <div class="fi-copytag {{ copia }}">{{ 'ORIGINAL' if copia == 'original' else 'COPIA' }}</div>
         {% endif %}
+        {% if inv.estado == 'anulada' %}
+        <div class="fi-anulada-stamp">ANULADA{% if inv.anulada_at %}<span>{{ inv.anulada_at[:10] }}</span>{% endif %}</div>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -180,8 +187,13 @@
         <tr><td class="k">N° Identificativo del registro de la SAG</td><td></td></tr>
       </table>
       {% if inv.notas %}<div class="fi-extra-notes"><b>Notas:</b> {{ inv.notas }}</div>{% endif %}
-      {% if inv.estado == 'anulada' and inv.motivo_anulacion %}
-      <div class="fi-extra-notes" style="color:#d62828;"><b>Motivo de anulación:</b> {{ inv.motivo_anulacion }}</div>
+      {% if inv.estado == 'anulada' %}
+      <div class="fi-extra-notes" style="color:#d62828;">
+        <b>DOCUMENTO ANULADO.</b>
+        {% if inv.anulada_at %} Fecha de anulación: {{ inv.anulada_at[:10] }}.{% endif %}
+        {% if inv.motivo_anulacion %} Motivo: {{ inv.motivo_anulacion }}.{% endif %}
+        Resguardar original y copia.
+      </div>
       {% endif %}
     </div>
 
