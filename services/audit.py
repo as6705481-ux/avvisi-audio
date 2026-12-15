@@ -14,7 +14,7 @@ from utils.dates import tzinfo
 
 # Catálogos para los filtros (se combinan con lo que exista en la BD).
 MODULES = [
-    "Acceso", "Facturación", "Finanzas", "Cotizaciones",
+    "Acceso", "Facturación", "Finanzas", "Gastos", "Cotizaciones",
     "Clientes", "Contactos", "Eventos", "Productos",
     "Proveedores", "Planilla", "Usuarios",
 ]

@@ -28,6 +28,7 @@ def create_app():
     from blueprints.verify import bp as verify_bp
     from blueprints.payroll import bp as payroll_bp
     from blueprints.finance import bp as finance_bp
+    from blueprints.expenses import bp as expenses_bp
     from blueprints.invoicing import bp as invoicing_bp
     from blueprints.audit import bp as audit_bp
 
@@ -46,6 +47,7 @@ def create_app():
     app.register_blueprint(verify_bp)
     app.register_blueprint(payroll_bp)
     app.register_blueprint(finance_bp)
+    app.register_blueprint(expenses_bp)
     app.register_blueprint(invoicing_bp)
     app.register_blueprint(audit_bp)
 

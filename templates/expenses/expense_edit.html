@@ -1,0 +1,187 @@
+<!-- templates/expenses/expense_edit.html -->
+{% extends "layout.html" %}
+{% block title %}{{ 'Nuevo gasto' if is_new else 'Editar gasto' }}{% endblock %}
+{% block content %}
+
+{% set action = url_for('expenses.expense_new_post') if is_new else url_for('expenses.expense_edit_post', expense_id=expense.id) %}
+{% set feed_checked = true if is_new else expense.get('_feeds_finance') %}
+
+<div class="container mt-4" style="max-width:820px;">
+  <form method="POST" action="{{ action }}" class="exp-form" id="expForm">
+    <h5 class="fw-bold text-dark mb-4">
+      <i class="bi bi-cart-dash me-2" style="color:#e65a00;"></i>{{ 'Nuevo gasto' if is_new else 'Editar gasto' }}
+    </h5>
+
+    <!-- Proveedor y documento -->
+    <div class="exp-section">Proveedor y documento</div>
+    <div class="row g-3 mb-2">
+      <div class="col-12 col-md-6">
+        <label class="exp-lbl">Proveedor registrado</label>
+        <select id="supplierSelect" name="supplier_id" class="form-select">
+          <option value="">— Sin vincular / otro —</option>
+          {% for s in suppliers %}
+          <option value="{{ s.id }}" data-name="{{ s.name }}" data-rtn="{{ s.tax_id }}"
+                  {{ 'selected' if s.id == expense.get('supplier_id') }}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-text">Elegilo de la lista o escribí el nombre a mano abajo.</div>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="exp-lbl">Nombre del proveedor *</label>
+        <input id="supplierName" name="supplier_name" class="form-control" required
+               value="{{ expense.get('supplier_name') or '' }}" placeholder="Nombre que aparece en el documento">
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="exp-lbl">RTN del proveedor</label>
+        <input id="supplierRtn" name="supplier_rtn" class="form-control"
+               value="{{ expense.get('supplier_rtn') or '' }}" placeholder="0000-0000-000000">
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">Tipo de documento</label>
+        <select name="doc_tipo" class="form-select">
+          {% for t in doc_types %}<option value="{{ t }}" {{ 'selected' if t == expense.get('doc_tipo', 'Factura') }}>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">N.º de documento</label>
+        <input name="doc_numero" class="form-control" value="{{ expense.get('doc_numero') or '' }}" placeholder="000-001-01-00000001">
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">Fecha *</label>
+        <input name="occurred_on" type="date" class="form-control" required
+               value="{{ expense.get('occurred_on') or today }}">
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">Categoría *</label>
+        <input name="category" class="form-control" list="exp-categories" required
+               value="{{ expense.get('category') or '' }}" placeholder="Ej. Compra de equipo">
+        <datalist id="exp-categories">
+          {% for c in categories %}<option value="{{ c }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="exp-lbl">Método de pago</label>
+        <input name="method" class="form-control" list="exp-methods"
+               value="{{ expense.get('method') or '' }}" placeholder="Efectivo, transferencia…">
+        <datalist id="exp-methods">
+          {% for m in payment_methods %}<option value="{{ m }}"></option>{% endfor %}
+        </datalist>
+      </div>
+    </div>
+
+    <!-- Montos -->
+    <div class="exp-section mt-2">Montos</div>
+    <div class="row g-3">
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Subtotal (sin ISV) *</label>
+        <input id="fSubtotal" name="subtotal" type="number" step="0.01" min="0" class="form-control"
+               value="{{ '%.2f'|format(expense.get('subtotal') or 0) if not is_new else '' }}" placeholder="0.00" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Tasa ISV</label>
+        <select id="fIsvRate" class="form-select">
+          <option value="0.15">15%</option>
+          <option value="0.18">18%</option>
+          <option value="0">Exento</option>
+        </select>
+        <div class="form-text">Calcula el ISV; podés ajustarlo.</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">ISV (L)</label>
+        <input id="fIsv" name="isv" type="number" step="0.01" min="0" class="form-control"
+               value="{{ '%.2f'|format(expense.get('isv') or 0) if not is_new else '' }}" placeholder="0.00">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Total documento (L)</label>
+        <input id="fTotal" type="text" class="form-control fw-bold" readonly tabindex="-1" style="background:#f3f4f6;">
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Retención ISR (L)</label>
+        <input id="fRetIsr" name="ret_isr" type="number" step="0.01" min="0" class="form-control"
+               value="{{ '%.2f'|format(expense.get('ret_isr') or 0) if not is_new else '' }}" placeholder="0.00">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Retención ISV (L)</label>
+        <input id="fRetIsv" name="ret_isv" type="number" step="0.01" min="0" class="form-control"
+               value="{{ '%.2f'|format(expense.get('ret_isv') or 0) if not is_new else '' }}" placeholder="0.00">
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="exp-lbl">Neto pagado al proveedor (L)</label>
+        <input id="fNeto" type="text" class="form-control fw-bold" readonly tabindex="-1"
+               style="background:#eafbf0;color:#1a7f37;">
+        <div class="form-text">Total del documento menos las retenciones.</div>
+      </div>
+
+      <div class="col-12">
+        <label class="exp-lbl">Descripción / detalle</label>
+        <input name="description" class="form-control" value="{{ expense.get('description') or '' }}"
+               placeholder="Detalle de la compra…">
+      </div>
+      <div class="col-12">
+        <label class="exp-lbl">Notas (opcional)</label>
+        <input name="notas" class="form-control" value="{{ expense.get('notas') or '' }}">
+      </div>
+    </div>
+
+    <!-- Finanzas -->
+    <div class="form-check mt-4">
+      <input class="form-check-input" type="checkbox" name="feed_finance" id="feedFinance" value="1"
+             {{ 'checked' if feed_checked }}>
+      <label class="form-check-label" for="feedFinance">
+        Registrar también en <strong>Finanzas</strong> como egreso (por el neto pagado).
+      </label>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <a href="{{ url_for('expenses.expenses_list') }}" class="btn btn-secondary">Cancelar</a>
+      <button class="btn btn-success" type="submit"><i class="fas fa-check"></i> {{ 'Guardar gasto' if is_new else 'Guardar cambios' }}</button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .exp-form { background:#fff; border:1px solid #ececf1; border-radius:16px; padding:24px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .exp-lbl { font-size:12px; font-weight:700; color:#4b5563; margin-bottom:4px; display:block; }
+  .exp-section { font-size:12px; font-weight:800; color:#374151; text-transform:uppercase; letter-spacing:.3px; margin:4px 0 10px; }
+</style>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const sel = $('supplierSelect'), name = $('supplierName'), rtn = $('supplierRtn');
+  // Al elegir un proveedor de la lista, autocompletar nombre y RTN.
+  if (sel) sel.addEventListener('change', function () {
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return;
+    name.value = opt.getAttribute('data-name') || name.value;
+    const r = opt.getAttribute('data-rtn');
+    if (r) rtn.value = r;
+  });
+
+  const num = (el) => { const v = parseFloat((el && el.value || '').toString().replace(',', '')); return isNaN(v) ? 0 : v; };
+  const fmt = (n) => 'L ' + n.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const subtotal = $('fSubtotal'), isvRate = $('fIsvRate'), isv = $('fIsv'),
+        total = $('fTotal'), retIsr = $('fRetIsr'), retIsv = $('fRetIsv'), neto = $('fNeto');
+
+  function recomputeIsv() {
+    const rate = parseFloat(isvRate.value);
+    if (!isNaN(rate)) isv.value = (num(subtotal) * rate).toFixed(2);
+    recompute();
+  }
+  function recompute() {
+    const t = num(subtotal) + num(isv);
+    const n = t - num(retIsr) - num(retIsv);
+    total.value = fmt(t);
+    neto.value = fmt(n);
+  }
+
+  if (subtotal) subtotal.addEventListener('input', recomputeIsv);
+  if (isvRate) isvRate.addEventListener('change', recomputeIsv);
+  [isv, retIsr, retIsv].forEach(el => el && el.addEventListener('input', recompute));
+  recompute();
+})();
+</script>
+
+{% endblock %}
