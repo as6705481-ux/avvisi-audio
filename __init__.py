@@ -8,6 +8,8 @@ def create_app():
     # Config
     s = Settings()
     app.config["SECRET_KEY"] = s.secret_key
+    # Tope de subida: 10 comprobantes × 10 MB + holgura para los demás campos.
+    app.config["MAX_CONTENT_LENGTH"] = 110 * 1024 * 1024
 
     @app.get("/")
     def home():

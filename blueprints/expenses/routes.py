@@ -12,12 +12,16 @@ from .service import (
     CATEGORIES,
     DOC_TYPES,
     ISV_RATES,
+    MAX_FILES,
     PAYMENT_METHODS,
     create_expense,
+    delete_attachment,
     delete_expense,
     get_expense,
+    list_attachments,
     list_expenses,
     list_suppliers_for_select,
+    save_attachments,
     update_expense,
 )
 
@@ -50,9 +54,11 @@ def expenses_list():
     )
 
 
-def _form_ctx(expense: dict | None):
+def _form_ctx(expense: dict | None, attachments=None):
     return {
         "expense": expense or {},
+        "attachments": attachments or [],
+        "max_files": MAX_FILES,
         "suppliers": list_suppliers_for_select(),
         "categories": CATEGORIES,
         "doc_types": DOC_TYPES,
@@ -78,11 +84,32 @@ def expense_new_post():
             summary=f"Registró un gasto de {out.get('supplier_name')} por L {out.get('total'):,.2f}.",
             entity="gasto", entity_id=out.get("id"),
         )
+        _try_save_comprobantes(out.get("id"))
         flash("Gasto registrado.", "success")
         return redirect(url_for("expenses.expenses_list"))
     except Exception as e:
         flash_exception("No se pudo registrar el gasto", e)
         return redirect(url_for("expenses.expense_new_get"))
+
+
+def _try_save_comprobantes(expense_id: str | None) -> None:
+    """Sube los comprobantes del formulario. Nunca tumba el guardado del gasto:
+    si algún archivo falla, lo avisa pero el gasto ya quedó registrado."""
+    if not expense_id:
+        return
+    files = request.files.getlist("comprobantes")
+    if not files or all(not (f and f.filename) for f in files):
+        return
+    try:
+        n = save_attachments(expense_id, files, uploaded_by=session.get("user_id"))
+        if n:
+            log_action(
+                "Gastos", "Editar",
+                summary=f"Adjuntó {n} comprobante(s) al gasto.",
+                entity="gasto", entity_id=expense_id,
+            )
+    except Exception as e:
+        flash_exception("El gasto se guardó, pero algún comprobante no se pudo subir", e)
 
 
 @bp.get("/<expense_id>/editar")
@@ -100,7 +127,10 @@ def expense_edit_get(expense_id: str):
         .select("id").eq("expense_id", expense_id).limit(1).execute().data
     )
     expense["_feeds_finance"] = bool(linked)
-    return render_template("expenses/expense_edit.html", is_new=False, **_form_ctx(expense))
+    return render_template(
+        "expenses/expense_edit.html", is_new=False,
+        **_form_ctx(expense, attachments=list_attachments(expense_id)),
+    )
 
 
 @bp.post("/<expense_id>/editar")
@@ -113,11 +143,28 @@ def expense_edit_post(expense_id: str):
             summary=f"Editó el gasto de {out.get('supplier_name')} (L {out.get('total'):,.2f}).",
             entity="gasto", entity_id=expense_id,
         )
+        _try_save_comprobantes(expense_id)
         flash("Gasto actualizado.", "success")
         return redirect(url_for("expenses.expenses_list"))
     except Exception as e:
         flash_exception("No se pudo actualizar el gasto", e)
         return redirect(url_for("expenses.expense_edit_get", expense_id=expense_id))
+
+
+@bp.post("/<expense_id>/comprobantes/<attachment_id>/eliminar")
+@role_required(*EXPENSE_ROLES)
+def attachment_delete(expense_id: str, attachment_id: str):
+    try:
+        delete_attachment(attachment_id)
+        log_action(
+            "Gastos", "Editar",
+            summary="Eliminó un comprobante del gasto.",
+            entity="gasto", entity_id=expense_id,
+        )
+        flash("Comprobante eliminado.", "success")
+    except Exception as e:
+        flash_exception("No se pudo eliminar el comprobante", e)
+    return redirect(url_for("expenses.expense_edit_get", expense_id=expense_id))
 
 
 @bp.post("/<expense_id>/eliminar")

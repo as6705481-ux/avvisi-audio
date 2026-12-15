@@ -1,11 +1,26 @@
 # blueprints/expenses/service.py
 from __future__ import annotations
 
+import os
+import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from werkzeug.utils import secure_filename
+
 from extensions.supabase import get_service_client
 from utils.dates import local_today
+
+# ==========================
+# Comprobantes (Supabase Storage)
+# ==========================
+BUCKET = "comprobantes"
+MAX_FILES = 10
+MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
+ALLOWED_EXT = {
+    ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic",
+    ".pdf", ".doc", ".docx",
+}
 
 # ==========================
 # Constantes
@@ -307,6 +322,118 @@ def update_expense(expense_id: str, form, created_by: str | None = None) -> dict
 def delete_expense(expense_id: str) -> dict:
     sb = get_service_client()
     exp = get_expense(expense_id)
+    # Borrar primero los archivos de Storage (las filas se van por cascade, los
+    # objetos del bucket no, así que hay que quitarlos a mano).
+    try:
+        atts = (
+            sb.table("expense_attachments").select("storage_path")
+            .eq("expense_id", expense_id).execute().data or []
+        )
+        paths = [a["storage_path"] for a in atts if a.get("storage_path")]
+        if paths:
+            sb.storage.from_(BUCKET).remove(paths)
+    except Exception:
+        pass
     # El egreso vinculado en Finanzas se elimina en cascada (FK on delete cascade).
     sb.table("expenses").delete().eq("id", expense_id).execute()
     return {"id": expense_id, "supplier_name": exp.get("supplier_name")}
+
+
+# ==========================
+# Comprobantes: subir / listar / borrar
+# ==========================
+def _signed_url(sb, path: str, expires_in: int = 3600) -> str | None:
+    try:
+        res = sb.storage.from_(BUCKET).create_signed_url(path, expires_in)
+        return res.get("signedURL") or res.get("signedUrl") or res.get("signed_url")
+    except Exception:
+        return None
+
+
+def list_attachments(expense_id: str) -> list[dict]:
+    sb = get_service_client()
+    rows = (
+        sb.table("expense_attachments")
+        .select("*")
+        .eq("expense_id", expense_id)
+        .order("created_at")
+        .execute()
+        .data
+        or []
+    )
+    for r in rows:
+        r["url"] = _signed_url(sb, r["storage_path"])
+        r["is_image"] = (r.get("content_type") or "").startswith("image/")
+        r["size_kb"] = round((r.get("size_bytes") or 0) / 1024, 1)
+    return rows
+
+
+def count_attachments(expense_id: str) -> int:
+    sb = get_service_client()
+    res = (
+        sb.table("expense_attachments")
+        .select("id", count="exact")
+        .eq("expense_id", expense_id)
+        .execute()
+    )
+    return res.count or 0
+
+
+def save_attachments(expense_id: str, files, uploaded_by: str | None = None) -> int:
+    """Sube comprobantes (FileStorage de Werkzeug) al bucket y guarda sus metadatos.
+    Valida cantidad (≤10 por gasto), tamaño (≤10 MB) y extensión."""
+    sb = get_service_client()
+    current = count_attachments(expense_id)
+    saved = 0
+
+    for fs in files or []:
+        if not fs or not getattr(fs, "filename", ""):
+            continue
+        filename = fs.filename
+        ext = os.path.splitext(filename)[1].lower()
+        if ext not in ALLOWED_EXT:
+            raise ValueError(f"Tipo de archivo no permitido: «{filename}». Usá imagen, PDF o Word.")
+
+        data = fs.read()
+        if not data:
+            continue
+        if len(data) > MAX_FILE_BYTES:
+            raise ValueError(f"«{filename}» supera el límite de 10 MB.")
+        if current + saved >= MAX_FILES:
+            raise ValueError("Máximo 10 comprobantes por gasto.")
+
+        content_type = getattr(fs, "mimetype", None) or "application/octet-stream"
+        safe = secure_filename(filename) or f"archivo{ext}"
+        path = f"{expense_id}/{uuid.uuid4().hex}_{safe}"
+
+        sb.storage.from_(BUCKET).upload(
+            path, data, {"content-type": content_type, "upsert": "false"}
+        )
+        sb.table("expense_attachments").insert({
+            "expense_id": expense_id,
+            "storage_path": path,
+            "filename": filename,
+            "content_type": content_type,
+            "size_bytes": len(data),
+            "uploaded_by": uploaded_by or None,
+        }).execute()
+        saved += 1
+
+    return saved
+
+
+def delete_attachment(attachment_id: str) -> str | None:
+    """Borra un comprobante (del bucket y de la tabla). Devuelve el expense_id."""
+    sb = get_service_client()
+    row = (
+        sb.table("expense_attachments").select("*")
+        .eq("id", attachment_id).single().execute().data
+    )
+    if not row:
+        return None
+    try:
+        sb.storage.from_(BUCKET).remove([row["storage_path"]])
+    except Exception:
+        pass
+    sb.table("expense_attachments").delete().eq("id", attachment_id).execute()
+    return row.get("expense_id")
