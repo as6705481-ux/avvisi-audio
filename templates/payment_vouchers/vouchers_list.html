@@ -1,0 +1,130 @@
+<!-- templates/payment_vouchers/vouchers_list.html -->
+{% extends "layout.html" %}
+{% from "components/av_table.html" import av_table %}
+{% block title %}Boletas de pago{% endblock %}
+{% block content %}
+
+<div class="container mt-4">
+
+  <!-- Encabezado -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h5 class="mb-0 fw-bold text-dark">
+      <i class="bi bi-person-vcard me-2" style="color:#e65a00;"></i>Boletas de pago
+    </h5>
+    <a class="btn btn-success" href="{{ url_for('payment_vouchers.voucher_new_get') }}">
+      <i class="fas fa-plus"></i> Nueva boleta
+    </a>
+  </div>
+
+  <p class="text-muted" style="font-size:13px;margin-top:-6px;">
+    Pagos a personas que no emiten factura (p. ej. meseros de un evento). Cada boleta se imprime para firma y se registra en Gastos.
+  </p>
+
+  <!-- Resumen -->
+  <div class="row g-3 mb-3">
+    <div class="col-4">
+      <div class="exp-card">
+        <div class="exp-card-label"><i class="bi bi-cash-stack"></i> Total pagado</div>
+        <div class="exp-card-value" style="color:#c0392b;">L {{ '{:,.2f}'.format(tot.monto or 0) }}</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="exp-card">
+        <div class="exp-card-label"><i class="bi bi-scissors"></i> Retenciones</div>
+        <div class="exp-card-value" style="color:#9333ea;">L {{ '{:,.2f}'.format(tot.retencion or 0) }}</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="exp-card">
+        <div class="exp-card-label"><i class="bi bi-cash-coin"></i> Neto entregado</div>
+        <div class="exp-card-value" style="color:#1a7f37;">L {{ '{:,.2f}'.format(tot.neto or 0) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <form method="GET" action="{{ url_for('payment_vouchers.vouchers_list') }}" class="exp-filter mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Desde</label>
+        <input type="date" name="desde" class="form-control form-control-sm" value="{{ f_desde or '' }}">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="exp-lbl">Hasta</label>
+        <input type="date" name="hasta" class="form-control form-control-sm" value="{{ f_hasta or '' }}">
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button class="btn btn-sm btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
+        {% if f_desde or f_hasta %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('payment_vouchers.vouchers_list') }}">Limpiar</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Tabla -->
+  {% call av_table('vouchers_table', 'Boletas', 'pagos sin factura', 'Buscar por beneficiario, concepto, n.º…', true) %}
+    <thead>
+      <tr>
+        <th data-type="text">N.º <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Fecha <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text">Beneficiario <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text" class="av-col-opt">Concepto <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="text" class="av-col-opt">Evento <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number" class="av-col-opt">Retención <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-type="number">Neto <span class="icon-arrow">&UpArrow;</span></th>
+        <th data-nosort="1" style="text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in vouchers %}
+      <tr>
+        <td class="fw-semibold" style="font-variant-numeric:tabular-nums;">{{ v.numero_fmt }}</td>
+        <td data-sort="{{ v.fecha }}">{{ v.fecha }}</td>
+        <td class="fw-semibold">
+          {{ v.beneficiary_name }}
+          {% if v.beneficiary_id %}<div class="text-muted" style="font-size:11.5px;">{{ v.beneficiary_id }}</div>{% endif %}
+        </td>
+        <td class="av-col-opt">{{ v.concepto }}</td>
+        <td class="av-col-opt">{{ v.event_name or '—' }}</td>
+        <td class="av-col-opt" data-sort="{{ '%.6f'|format(v.retencion or 0) }}" style="text-align:right;">
+          {% if v.retencion %}<span style="color:#9333ea;">L {{ '{:,.2f}'.format(v.retencion) }}</span>{% else %}—{% endif %}
+        </td>
+        <td data-sort="{{ '%.6f'|format(v.neto or 0) }}" style="text-align:right;font-weight:700;">L {{ '{:,.2f}'.format(v.neto or 0) }}</td>
+        <td class="av-actions" style="text-align:center;">
+          <div class="btn-group">
+            <a class="btn btn-sm btn-outline-secondary" title="Imprimir" style="border-radius:10px 0 0 10px;"
+               href="{{ url_for('payment_vouchers.voucher_print', voucher_id=v.id) }}" target="_blank" rel="noopener">
+              <i class="fas fa-print"></i>
+            </a>
+            <a class="btn btn-sm btn-outline-primary" title="Editar"
+               href="{{ url_for('payment_vouchers.voucher_edit_get', voucher_id=v.id) }}">
+              <i class="fas fa-pen"></i>
+            </a>
+            <form action="{{ url_for('payment_vouchers.voucher_delete', voucher_id=v.id) }}" method="POST" class="d-inline">
+              <button class="btn btn-sm btn-outline-danger" type="submit"
+                data-av-confirm
+                data-av-title="¿Eliminar boleta?"
+                data-av-message="Se eliminará la boleta {{ v.numero_fmt }} y su gasto vinculado. Esta acción no se puede deshacer."
+                style="border-radius:0 10px 10px 0;"><i class="fas fa-trash-alt"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-4">No hay boletas registradas todavía.</td></tr>
+      {% endfor %}
+    </tbody>
+  {% endcall %}
+</div>
+
+<style>
+  .exp-card { background:#fff; border:1px solid #ececf1; border-radius:16px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.04); height:100%; }
+  .exp-card-label { font-size:12.5px; color:#6b7280; font-weight:600; margin-bottom:6px; }
+  .exp-card-value { font-size:20px; font-weight:800; }
+  .exp-filter { background:#fff; border:1px solid #ececf1; border-radius:14px; padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .exp-lbl { font-size:11.5px; font-weight:700; color:#4b5563; margin-bottom:3px; display:block; }
+</style>
+
+{% endblock %}

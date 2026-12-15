@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boleta {{ v.numero_fmt }}</title>
+  <style>
+    body { margin:0; padding:24px; background:#f1f1f4; font-family:'Segoe UI',Arial,sans-serif; color:#1a1a2e; }
+    .print-bar { max-width:720px; margin:0 auto 14px; display:flex; justify-content:flex-end; gap:8px; }
+    .print-bar button, .print-bar a {
+      font:600 14px 'Segoe UI',Arial,sans-serif; padding:8px 16px; border-radius:10px;
+      border:1px solid #d0d0d8; background:#fff; color:#333; cursor:pointer; text-decoration:none;
+    }
+    .print-bar button.primary { background:#e65a00; color:#fff; border-color:#e65a00; }
+
+    .doc { max-width:720px; margin:0 auto; background:#fff; border:1px solid #e3e3ea; border-radius:10px; padding:34px 38px; }
+    .emisor { text-align:center; border-bottom:2px solid #000428; padding-bottom:14px; margin-bottom:18px; }
+    .emisor .rs { font-size:19px; font-weight:800; letter-spacing:.3px; }
+    .emisor .meta { font-size:12px; color:#555; margin-top:3px; }
+    .title-row { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:20px; }
+    .title { font-size:17px; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+    .numero { font-size:15px; font-weight:800; color:#c0392b; font-variant-numeric:tabular-nums; }
+    .fecha { font-size:12.5px; color:#555; margin-top:3px; }
+
+    .field { margin-bottom:12px; }
+    .field .k { font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; color:#8a93a3; font-weight:700; }
+    .field .val { font-size:14.5px; font-weight:600; border-bottom:1px dotted #c7ccd6; padding:3px 0 5px; min-height:22px; }
+
+    .amount-box { background:#f7f8fa; border:1px solid #e6e9ef; border-radius:10px; padding:14px 16px; margin:16px 0; }
+    .amount-row { display:flex; justify-content:space-between; font-size:14px; padding:3px 0; }
+    .amount-row.total { font-size:17px; font-weight:800; border-top:1px solid #d7dbe3; margin-top:6px; padding-top:9px; }
+    .letras { font-size:12.5px; color:#444; font-style:italic; margin-top:6px; }
+
+    .recibi { font-size:12.5px; color:#333; margin:22px 0 40px; line-height:1.5; }
+    .firma { margin-top:46px; display:flex; justify-content:center; }
+    .firma .line { width:300px; border-top:1px solid #333; text-align:center; padding-top:6px; font-size:12.5px; color:#333; }
+    .foot { margin-top:26px; font-size:10.5px; color:#99a; text-align:center; }
+
+    @media print {
+      body { background:#fff; padding:0; }
+      .no-print { display:none !important; }
+      .doc { border:0; border-radius:0; max-width:none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar no-print">
+    <a href="{{ url_for('payment_vouchers.vouchers_list') }}">Volver</a>
+    <button class="primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <div class="doc">
+    <div class="emisor">
+      <div class="rs">{{ emisor.razon_social or emisor.nombre_comercial or 'Avvisi Audio' }}</div>
+      <div class="meta">
+        {% if emisor.rtn %}RTN: {{ emisor.rtn }}{% endif %}
+        {% if emisor.direccion %} &middot; {{ emisor.direccion }}{% endif %}
+        {% if emisor.telefono %} &middot; Tel: {{ emisor.telefono }}{% endif %}
+      </div>
+    </div>
+
+    <div class="title-row">
+      <div>
+        <div class="title">Boleta de pago</div>
+        <div class="fecha">Fecha: {{ v.fecha }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="numero">{{ v.numero_fmt }}</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="k">Recibí de {{ emisor.razon_social or 'la empresa' }}, la cantidad detallada, pagada a:</div>
+      <div class="val">{{ v.beneficiary_name }}</div>
+    </div>
+    <div class="field">
+      <div class="k">N.º de identidad</div>
+      <div class="val">{{ v.beneficiary_id or '—' }}</div>
+    </div>
+    <div class="field">
+      <div class="k">En concepto de</div>
+      <div class="val">{{ v.concepto }}{% if v.event_name %} — Evento: {{ v.event_name }}{% endif %}</div>
+    </div>
+
+    <div class="amount-box">
+      <div class="amount-row"><span>Monto</span><span>L {{ '{:,.2f}'.format(v.monto or 0) }}</span></div>
+      {% if v.retencion %}
+      <div class="amount-row"><span>Retención ISR</span><span>− L {{ '{:,.2f}'.format(v.retencion) }}</span></div>
+      {% endif %}
+      <div class="amount-row total"><span>Neto recibido</span><span>L {{ '{:,.2f}'.format(v.neto or 0) }}</span></div>
+      <div class="letras">{{ neto_letras }}</div>
+    </div>
+
+    <div class="recibi">
+      Declaro haber recibido conforme el monto neto indicado y que no estoy obligado(a) a emitir factura por este servicio.
+      {% if v.metodo %}<br>Forma de pago: {{ v.metodo }}.{% endif %}
+    </div>
+
+    <div class="firma">
+      <div class="line">
+        Firma del beneficiario<br>
+        <span style="font-size:11px;color:#777;">{{ v.beneficiary_name }}{% if v.beneficiary_id %} · {{ v.beneficiary_id }}{% endif %}</span>
+      </div>
+    </div>
+
+    <div class="foot">Documento interno de control — no es un comprobante fiscal.</div>
+  </div>
+
+  <script>
+    window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 350); });
+  </script>
+</body>
+</html>

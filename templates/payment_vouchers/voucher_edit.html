@@ -1,0 +1,112 @@
+<!-- templates/payment_vouchers/voucher_edit.html -->
+{% extends "layout.html" %}
+{% block title %}{{ 'Nueva boleta' if is_new else 'Editar boleta' }}{% endblock %}
+{% block content %}
+
+{% set action = url_for('payment_vouchers.voucher_new_post') if is_new else url_for('payment_vouchers.voucher_edit_post', voucher_id=voucher.id) %}
+
+<div class="container mt-4" style="max-width:760px;">
+  <form method="POST" action="{{ action }}" class="exp-form" id="voucherForm">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h5 class="fw-bold text-dark mb-0">
+        <i class="bi bi-person-vcard me-2" style="color:#e65a00;"></i>{{ 'Nueva boleta de pago' if is_new else 'Editar boleta' }}
+      </h5>
+      {% if not is_new %}<span class="badge bg-light text-dark border" style="font-size:13px;">{{ voucher.numero_fmt }}</span>{% endif %}
+    </div>
+
+    <div class="exp-section">Beneficiario</div>
+    <div class="row g-3 mb-2">
+      <div class="col-12 col-md-7">
+        <label class="exp-lbl">Nombre del beneficiario *</label>
+        <input name="beneficiary_name" class="form-control" required
+               value="{{ voucher.get('beneficiary_name') or '' }}" placeholder="Nombre de quien recibe el pago">
+      </div>
+      <div class="col-12 col-md-5">
+        <label class="exp-lbl">N.º de identidad</label>
+        <input name="beneficiary_id" class="form-control"
+               value="{{ voucher.get('beneficiary_id') or '' }}" placeholder="0801-1990-12345">
+      </div>
+    </div>
+
+    <div class="exp-section mt-2">Pago</div>
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="exp-lbl">Concepto *</label>
+        <input name="concepto" class="form-control" required
+               value="{{ voucher.get('concepto') or '' }}" placeholder="Ej. Servicio de mesero en evento…">
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">Fecha *</label>
+        <input name="fecha" type="date" class="form-control" required value="{{ voucher.get('fecha') or today }}">
+      </div>
+      <div class="col-6 col-md-8">
+        <label class="exp-lbl">Evento asociado</label>
+        <select name="event_id" class="form-select">
+          <option value="">— Ninguno —</option>
+          {% for e in events %}<option value="{{ e.id }}" {{ 'selected' if e.id == voucher.get('event_id') }}>{{ e.name }}</option>{% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">Monto (L) *</label>
+        <input id="fMonto" name="monto" type="number" step="0.01" min="0" class="form-control" required
+               value="{{ '%.2f'|format(voucher.get('monto') or 0) if not is_new else '' }}" placeholder="0.00">
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="exp-lbl">Retención ISR (L)</label>
+        <input id="fRet" name="retencion" type="number" step="0.01" min="0" class="form-control"
+               value="{{ '%.2f'|format(voucher.get('retencion') or 0) if not is_new else '' }}" placeholder="0.00">
+        <div class="form-text">Opcional.</div>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="exp-lbl">Neto a entregar (L)</label>
+        <input id="fNeto" type="text" class="form-control fw-bold" readonly tabindex="-1"
+               style="background:#eafbf0;color:#1a7f37;">
+      </div>
+
+      <div class="col-12 col-md-5">
+        <label class="exp-lbl">Método de pago</label>
+        <input name="metodo" class="form-control" list="v-methods" value="{{ voucher.get('metodo') or '' }}" placeholder="Efectivo…">
+        <datalist id="v-methods">
+          {% for m in payment_methods %}<option value="{{ m }}"></option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-12 col-md-7">
+        <label class="exp-lbl">Notas (opcional)</label>
+        <input name="notas" class="form-control" value="{{ voucher.get('notas') or '' }}">
+      </div>
+    </div>
+
+    <p class="text-muted mt-3 mb-0" style="font-size:12.5px;">
+      <i class="bi bi-info-circle"></i>
+      Al guardar, la boleta se registra como <strong>gasto</strong> (y egreso en Finanzas) y queda lista para imprimir y firmar.
+    </p>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <a href="{{ url_for('payment_vouchers.vouchers_list') }}" class="btn btn-secondary">Cancelar</a>
+      <button class="btn btn-success" type="submit">
+        <i class="fas fa-check"></i> {{ 'Guardar e imprimir' if is_new else 'Guardar cambios' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .exp-form { background:#fff; border:1px solid #ececf1; border-radius:16px; padding:24px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .exp-lbl { font-size:12px; font-weight:700; color:#4b5563; margin-bottom:4px; display:block; }
+  .exp-section { font-size:12px; font-weight:800; color:#374151; text-transform:uppercase; letter-spacing:.3px; margin:4px 0 10px; }
+</style>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const num = (el) => { const v = parseFloat((el && el.value || '').toString().replace(',', '')); return isNaN(v) ? 0 : v; };
+  const fmt = (n) => 'L ' + n.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const monto = $('fMonto'), ret = $('fRet'), neto = $('fNeto');
+  function recompute() { neto.value = fmt(num(monto) - num(ret)); }
+  [monto, ret].forEach(el => el && el.addEventListener('input', recompute));
+  recompute();
+})();
+</script>
+
+{% endblock %}
