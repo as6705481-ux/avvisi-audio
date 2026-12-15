@@ -103,6 +103,31 @@
             border-left-color: #e65a00;
         }
 
+        /* Grupos / secciones colapsables */
+        .nav-group { border-top: 1px solid rgba(255,255,255,.055); }
+        .nav-group-plain { list-style: none; margin: 0; padding: 0; }
+        .nav-group-list  { list-style: none; margin: 0; padding: 0; }
+        .nav-group-head {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: transparent;
+            border: 0;
+            cursor: pointer;
+            color: rgba(255,255,255,.4);
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+            padding: 13px 18px 7px;
+            transition: color .15s;
+        }
+        .nav-group-head:hover { color: rgba(255,255,255,.75); }
+        .nav-group-caret { font-size: 11px; transition: transform .2s ease; opacity: .8; }
+        .nav-group.collapsed .nav-group-caret { transform: rotate(-90deg); }
+        .nav-group.collapsed .nav-group-list { display: none; }
+
         /* Footer: usuario + logout */
         .sidebar-footer {
             border-top: 1px solid rgba(255,255,255,.08);
@@ -430,112 +455,66 @@
             <img src="{{ url_for('static', filename='logo_avvisi.svg') }}" alt="Avvisi Audio">
         </a>
 
-        <!-- Nav links -->
-        <ul class="sidebar-nav" id="sidebarNav">
+        <!-- Nav links (agrupados en secciones colapsables) -->
+        {#  Estructura por datos: (endpoint, icono, etiqueta, roles).
+            roles = none  →  visible para todos los roles.  #}
+        {% set nav_groups = [
+            ('', [
+                ('dashboard.dashboard', 'bi-speedometer2', 'Inicio', ['admin','developer']),
+            ]),
+            ('Comercial', [
+                ('quotations.quotations_list', 'bi-file-earmark-text', 'Cotizaciones', ['admin','sales','developer']),
+                ('clients.clients', 'bi-people', 'Clientes', ['admin','sales','developer']),
+                ('contacts.contacts_list', 'bi-person-lines-fill', 'Contactos', ['admin','sales','developer']),
+                ('import_quotes.import_get', 'bi-cloud-arrow-up', 'Importar', ['admin','sales','developer']),
+            ]),
+            ('Operaciones', [
+                ('events.events_list', 'bi-calendar-event', 'Eventos', none),
+                ('items.items_list', 'bi-box-seam', 'Productos', ['admin','sales','ops','developer']),
+                ('suppliers.suppliers_list', 'bi-truck', 'Proveedores', ['admin','ops','developer']),
+            ]),
+            ('Finanzas', [
+                ('payroll.payroll_list', 'bi-cash-coin', 'Planilla', ['admin','developer']),
+                ('finance.finance_list', 'bi-wallet2', 'Finanzas', ['admin','finance','developer']),
+                ('invoicing.invoices_list', 'bi-receipt', 'Facturación', ['admin','finance','developer']),
+            ]),
+            ('Administración', [
+                ('audit.audit_list', 'bi-clipboard-check', 'Auditoría', ['admin','developer']),
+                ('users.users_list', 'bi-shield-person', 'Usuarios', ['admin','developer']),
+            ]),
+        ] %}
 
-            {% if user.role in ('admin', 'developer') %}
-            <li>
-                <a href="{{ url_for('dashboard.dashboard') }}">
-                    <i class="bi bi-speedometer2"></i><span>Inicio</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'sales', 'developer') %}
-            <li>
-                <a href="{{ url_for('quotations.quotations_list') }}">
-                    <i class="bi bi-file-earmark-text"></i><span>Cotizaciones</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'sales', 'developer') %}
-            <li>
-                <a href="{{ url_for('clients.clients') }}">
-                    <i class="bi bi-people"></i><span>Clientes</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'sales', 'developer') %}
-            <li>
-                <a href="{{ url_for('contacts.contacts_list') }}">
-                    <i class="bi bi-person-lines-fill"></i><span>Contactos</span>
-                </a>
-            </li>
-            {% endif %}
-
-            <li>
-                <a href="{{ url_for('events.events_list') }}">
-                    <i class="bi bi-calendar-event"></i><span>Eventos</span>
-                </a>
-            </li>
-
-            {% if user.role in ('admin', 'sales', 'ops', 'developer') %}
-            <li>
-                <a href="{{ url_for('items.items_list') }}">
-                    <i class="bi bi-box-seam"></i><span>Productos</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'ops', 'developer') %}
-            <li>
-                <a href="{{ url_for('suppliers.suppliers_list') }}">
-                    <i class="bi bi-truck"></i><span>Proveedores</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'sales', 'developer') %}
-            <li>
-                <a href="{{ url_for('import_quotes.import_get') }}">
-                    <i class="bi bi-cloud-arrow-up"></i><span>Importar</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'developer') %}
-            <li>
-                <a href="{{ url_for('payroll.payroll_list') }}">
-                    <i class="bi bi-cash-coin"></i><span>Planilla</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'finance', 'developer') %}
-            <li>
-                <a href="{{ url_for('finance.finance_list') }}">
-                    <i class="bi bi-wallet2"></i><span>Finanzas</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'finance', 'developer') %}
-            <li>
-                <a href="{{ url_for('invoicing.invoices_list') }}">
-                    <i class="bi bi-receipt"></i><span>Facturación</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'developer') %}
-            <li>
-                <a href="{{ url_for('audit.audit_list') }}">
-                    <i class="bi bi-clipboard-check"></i><span>Auditoría</span>
-                </a>
-            </li>
-            {% endif %}
-
-            {% if user.role in ('admin', 'developer') %}
-            <li>
-                <a href="{{ url_for('users.users_list') }}">
-                    <i class="bi bi-shield-person"></i><span>Usuarios</span>
-                </a>
-            </li>
-            {% endif %}
-
-        </ul>
+        <div class="sidebar-nav" id="sidebarNav">
+            {% for group_name, items in nav_groups %}
+                {% set ns = namespace(visible=[]) %}
+                {% for endpoint, icon, label, roles in items %}
+                    {% if roles is none or user.role in roles %}
+                        {% set ns.visible = ns.visible + [(endpoint, icon, label)] %}
+                    {% endif %}
+                {% endfor %}
+                {% if ns.visible %}
+                    {% if group_name %}
+                    <div class="nav-group" data-group="{{ group_name }}">
+                        <button type="button" class="nav-group-head">
+                            <span>{{ group_name }}</span>
+                            <i class="bi bi-chevron-down nav-group-caret"></i>
+                        </button>
+                        <ul class="nav-group-list">
+                            {% for endpoint, icon, label in ns.visible %}
+                            <li><a href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% else %}
+                    <ul class="nav-group-list nav-group-plain">
+                        {% for endpoint, icon, label in ns.visible %}
+                        <li><a href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+        </div>
 
         <!-- Footer: usuario + logout -->
         <div class="sidebar-footer">
@@ -685,6 +664,27 @@
     })();
     </script>
 
+    <!-- Secciones del sidebar: plegar / desplegar (recuerda el estado) -->
+    <script>
+    (function () {
+        const nav = document.getElementById('sidebarNav');
+        if (!nav) return;
+        let state = {};
+        try { state = JSON.parse(localStorage.getItem('avvisi.navGroups') || '{}'); } catch (e) {}
+        nav.querySelectorAll('.nav-group').forEach(function (g) {
+            const key = g.getAttribute('data-group');
+            if (state[key] === true) g.classList.add('collapsed');
+            const head = g.querySelector('.nav-group-head');
+            if (!head) return;
+            head.addEventListener('click', function () {
+                g.classList.toggle('collapsed');
+                state[key] = g.classList.contains('collapsed');
+                try { localStorage.setItem('avvisi.navGroups', JSON.stringify(state)); } catch (e) {}
+            });
+        });
+    })();
+    </script>
+
     <!-- Marcar link activo en sidebar -->
     <script>
     (function () {
@@ -701,6 +701,9 @@
             if (!marked && path.startsWith(href) && (path === href || path[href.length] === '/')) {
                 a.classList.add('active');
                 marked = true;
+                // La sección de la página actual nunca queda plegada
+                const g = a.closest('.nav-group');
+                if (g) g.classList.remove('collapsed');
             }
         }
     })();
