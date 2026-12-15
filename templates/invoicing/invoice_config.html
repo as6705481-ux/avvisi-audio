@@ -49,7 +49,12 @@
 
   <!-- CAI -->
   <div class="cfg-panel">
-    <div class="cfg-h">Autorizaciones CAI</div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="cfg-h mb-0">Autorizaciones CAI</div>
+      <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNuevoCai">
+        <i class="bi bi-plus-lg me-1"></i> Nueva autorización CAI
+      </button>
+    </div>
     <div class="table-responsive">
       <table class="table align-middle mb-0">
         <thead>
@@ -82,8 +87,85 @@
     <p class="text-muted mt-3 mb-0" style="font-size:12.5px;">
       <i class="bi bi-info-circle"></i>
       El correlativo avanza automáticamente con cada factura emitida. Cuando se agote el rango o venza la fecha,
-      solicita un nuevo CAI al SAR y pídeme que lo registre.
+      solicita un nuevo CAI al SAR y regístralo con el botón <strong>Nueva autorización CAI</strong>.
     </p>
+  </div>
+</div>
+
+<!-- Modal: Nueva autorización CAI -->
+<div class="modal fade" id="modalNuevoCai" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content" style="border:none;border-radius:16px;">
+      <form method="POST" action="{{ url_for('invoicing.config_cai_post') }}">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Nueva autorización CAI</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="inv-lbl">Uso en el sistema</label>
+              <select class="form-select" disabled>
+                <option selected>Factura</option>
+              </select>
+              <div class="form-text">Por ahora el sistema solo emite autorizaciones de uso <strong>Factura</strong>.</div>
+            </div>
+
+            <div class="col-12">
+              <label class="inv-lbl">CAI *</label>
+              <input name="cai" class="form-control" required autocomplete="off"
+                     placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX-XXXXXX-XX"
+                     style="font-variant-numeric:tabular-nums;letter-spacing:.5px;">
+              <div class="form-text">Código de 32 caracteres que imprime el SAR en la autorización.</div>
+            </div>
+
+            <div class="col-6 col-md-4">
+              <label class="inv-lbl">Establecimiento *</label>
+              <input name="establecimiento" class="form-control" required
+                     value="{{ cai_defaults.establecimiento }}" placeholder="000">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="inv-lbl">Punto de emisión *</label>
+              <input name="punto_emision" class="form-control" required
+                     value="{{ cai_defaults.punto_emision }}" placeholder="001">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="inv-lbl">Tipo de documento *</label>
+              <input name="tipo_documento" class="form-control" required
+                     value="{{ cai_defaults.tipo_documento }}" placeholder="01">
+            </div>
+
+            <div class="col-6 col-md-4">
+              <label class="inv-lbl">Rango inicial *</label>
+              <input name="rango_desde" type="number" min="1" step="1" class="form-control" required
+                     value="{{ cai_defaults.rango_desde }}">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="inv-lbl">Rango final *</label>
+              <input name="rango_hasta" type="number" min="1" step="1" class="form-control" required placeholder="100">
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="inv-lbl">Fecha límite de emisión *</label>
+              <input name="fecha_limite" type="date" class="form-control" required>
+            </div>
+
+            <div class="col-12">
+              <label class="inv-lbl">Notas</label>
+              <input name="notas" class="form-control" placeholder="Opcional">
+            </div>
+          </div>
+          <p class="text-muted mt-3 mb-0" style="font-size:12px;">
+            <i class="bi bi-info-circle"></i>
+            El correlativo arranca en el <strong>rango inicial</strong>, así que la primera factura de este CAI
+            usará ese número. Verifica el rango y la fecha contra la autorización del SAR antes de guardar.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> Guardar autorización</button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 

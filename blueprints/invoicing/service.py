@@ -88,6 +88,64 @@ def list_cais() -> list[dict]:
     return rows
 
 
+def _pad_digits(value: Any, width: int, default: str) -> str:
+    """Normaliza a dígitos y rellena con ceros a la izquierda (p. ej. '3' → '003')."""
+    raw = "".join(ch for ch in str(value or "").strip() if ch.isdigit())
+    return (raw or default).zfill(width)
+
+
+def create_cai(form) -> dict:
+    """Registra una nueva autorización CAI del SAR. El correlativo arranca en
+    'rango_desde' (siguiente), de modo que la primera factura use ese número."""
+    sb = get_service_client()
+
+    cai = (form.get("cai") or "").strip().upper()
+    if not cai:
+        raise ValueError("El código CAI es obligatorio.")
+
+    establecimiento = _pad_digits(form.get("establecimiento"), 3, "000")
+    punto_emision = _pad_digits(form.get("punto_emision"), 3, "001")
+    tipo_documento = _pad_digits(form.get("tipo_documento"), 2, "01")
+
+    try:
+        rango_desde = int(str(form.get("rango_desde") or "").strip())
+        rango_hasta = int(str(form.get("rango_hasta") or "").strip())
+    except (TypeError, ValueError):
+        raise ValueError("El rango inicial y el final deben ser números enteros.")
+    if rango_desde < 1:
+        raise ValueError("El rango inicial debe ser 1 o mayor.")
+    if rango_hasta < rango_desde:
+        raise ValueError("El rango final no puede ser menor que el inicial.")
+
+    fecha_limite = (form.get("fecha_limite") or "").strip()
+    if not fecha_limite:
+        raise ValueError("La fecha límite de emisión es obligatoria.")
+    try:
+        datetime.strptime(fecha_limite, "%Y-%m-%d")
+    except ValueError:
+        raise ValueError("La fecha límite no tiene un formato de fecha válido.")
+
+    dup = sb.table("fiscal_cai").select("id").eq("cai", cai).limit(1).execute().data or []
+    if dup:
+        raise ValueError("Ya existe una autorización con ese código CAI.")
+
+    payload = {
+        "cai": cai,
+        "establecimiento": establecimiento,
+        "punto_emision": punto_emision,
+        "tipo_documento": tipo_documento,
+        "rango_desde": rango_desde,
+        "rango_hasta": rango_hasta,
+        "siguiente": rango_desde,
+        "fecha_limite": fecha_limite,
+        "activo": True,
+        "notas": _clean(form.get("notas")),
+    }
+    row = sb.table("fiscal_cai").insert(payload).execute().data
+    out = row[0] if isinstance(row, list) and row else (row or payload)
+    return out
+
+
 def get_active_cai() -> dict | None:
     """CAI activo, vigente y con correlativos disponibles (el más reciente)."""
     sb = get_service_client()

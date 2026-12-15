@@ -10,6 +10,7 @@ from utils.dates import local_today
 
 from .service import (
     anular_invoice,
+    create_cai,
     create_invoice,
     get_active_cai,
     get_emisor,
@@ -172,11 +173,39 @@ def libro_print():
 @bp.get("/config")
 @role_required(*INVOICE_ROLES)
 def config_get():
+    cais = list_cais()
+    last = cais[0] if cais else {}
+    cai_defaults = {
+        "establecimiento": last.get("establecimiento") or "000",
+        "punto_emision": last.get("punto_emision") or "001",
+        "tipo_documento": last.get("tipo_documento") or "01",
+        "rango_desde": (last.get("rango_hasta") + 1) if last.get("rango_hasta") else 1,
+    }
     return render_template(
         "invoicing/invoice_config.html",
         emisor=get_emisor(),
-        cais=list_cais(),
+        cais=cais,
+        cai_defaults=cai_defaults,
     )
+
+
+@bp.post("/config/cai")
+@role_required(*INVOICE_ROLES)
+def config_cai_post():
+    try:
+        cai = create_cai(request.form)
+        log_action(
+            "Facturación", "Configurar",
+            summary=(
+                f"Registró la autorización CAI {cai.get('cai')} "
+                f"(rango {cai.get('rango_desde')}–{cai.get('rango_hasta')})."
+            ),
+            entity="cai", entity_id=cai.get("id"),
+        )
+        flash("Autorización CAI registrada.", "success")
+    except Exception as e:
+        flash_exception("No se pudo registrar la autorización CAI", e)
+    return redirect(url_for("invoicing.config_get"))
 
 
 @bp.post("/config/emisor")
